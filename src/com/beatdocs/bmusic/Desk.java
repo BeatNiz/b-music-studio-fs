@@ -69,7 +69,7 @@ final class Desk {
         body=ui.box(0);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         library=ui.box(1);library.setBackgroundDrawable(skin.shape(skin.surface,skin.line,14));ui.pad(library,14);
         LinearLayout libTitle=row(library);libraryTitle=heading("Biblioteca",20);libTitle.addView(libraryTitle,weight());
-        ui.button(libTitle,"Recibir de mi tableta",()->AccountRoom.receive(ui));
+        ui.button(libTitle,"Recibir de otro equipo",()->AccountRoom.receive(ui));
         explore=ui.button(libTitle,"⋮",this::libraryMenu);
         explore.setContentDescription("Opciones de biblioteca");explore.setTooltipText("Opciones de biblioteca");
         explore.setTextSize(24);explore.setPadding(0,0,0,0);

@@ -37,7 +37,7 @@ final class Tutorial {
         if(active || welcome!=null || ui.e.playing || ui.prefs.getBoolean(INVITED,false) ||
                 !Intent.ACTION_MAIN.equals(intent.getAction()))return;
         welcome=ui.skin.dialog().setTitle("Bienvenido a B-Music Studio")
-            .setMessage("Empieza con una canción de muestra. Usa las flechas del mando para mover el foco, el botón central para elegir y Atrás para volver. En Biblioteca, elige «Recibir de mi tableta» para conectar con otro equipo con BMS.")
+            .setMessage("Empieza con una canción de muestra. Usa las flechas del mando para mover el foco, el botón central para elegir y Atrás para volver. En Biblioteca, elige «Recibir de otro equipo» para recibir desde un teléfono Android o una tableta con BMS.")
             .setNeutralButton("Elegir un tema",(d,i)->{ui.prefs.edit().putBoolean(INVITED,true).apply();topics();})
             .setNegativeButton("Ahora no",(d,i)->ui.prefs.edit().putBoolean(INVITED,true).apply())
             .setPositiveButton("Empezar",(d,i)->start(Lesson.DEMO)).create();

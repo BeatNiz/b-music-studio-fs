@@ -7,7 +7,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.IOException;
 
-/** Explicit, repeatable pairing lesson shared by the tablet and TV screens. */
+/** Explicit, repeatable pairing lesson for the sender and receiver. */
 final class LinkGuide {
     private static final int NETWORK=1, ACCOUNT=2, FORM=3, ROLES=4, CHECK=5, COMPLETE=6;
     private final AccountRoom room;
@@ -33,6 +33,7 @@ final class LinkGuide {
 
     void start(){
         LinearLayout panel=page(NETWORK,"1 de 4 · Conectar a la red",
+            room.receiving()?"Conecta el Fire Stick y tu teléfono Android o tableta a la misma red. En el equipo desde el que vas a transmitir, abre BMS y entra en Ajustes → Tutorial de vinculación.":
             "Abre este tutorial en los dos equipos desde Ajustes. Conéctalos a la misma red Wi-Fi o por cable al mismo router.");
         TextView status=room.text(panel,"",15);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -49,7 +50,7 @@ final class LinkGuide {
             :"Este equipo se llama «"+account.device+"». Si el otro aún no tiene la cuenta, abre la clave aquí y escríbela allí en «Vincular a una cuenta».");
         if(account==null){
             if(room.receiving()){
-                room.button(panel,"Vincular con la clave de mi tableta",()->room.form(true));
+                room.button(panel,"Vincular con la clave del otro equipo",()->room.form(true));
             }else{
                 room.button(panel,"Crear la cuenta en este equipo",()->room.form(false));
                 room.button(panel,"Ya tengo la clave del primer equipo",()->room.form(true));
@@ -91,7 +92,7 @@ final class LinkGuide {
             "«"+name+"» respondió desde la misma cuenta. Para usar la biblioteca, el equipo que tiene las canciones será el emisor. En el otro, elige recibir.");
         room.text(panel,"Transferir guarda una copia en el receptor. Proyectar reproduce allí mientras los equipos siguen conectados.",15);
         if(room.receiving()){
-            room.button(panel,"Recibir de mi tableta",()->{reset();room.search();});
+            room.button(panel,"Recibir de otro equipo",()->{reset();room.search();});
             room.button(panel,"Terminar tutorial",room::closeGuide);
             return;
         }

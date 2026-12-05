@@ -121,7 +121,7 @@ public final class AccountRoom extends Activity implements AccountSession.Events
         waiting(guide.active()?"Tutorial · comprobar la vinculación":"Este equipo es el emisor",guide.active()?"Preparando la comprobación…":"Preparando la biblioteca…");session=new AccountSession(this,account,mode,true,this);session.host();
     }
     void search(){
-        waiting(guide.active()?"Tutorial · buscar el primer equipo":"Esperando a tu tableta",guide.active()?"En la guía del otro equipo, pulsa «Anunciar este equipo». Aquí aparecerá su nombre.":"En la tableta, abre «Usar como emisor» y elige qué compartir. Los dos equipos deben estar en la misma red.");
+        waiting(guide.active()?"Tutorial · buscar el primer equipo":"Esperando al equipo emisor",guide.active()?"En la guía del otro equipo, pulsa «Anunciar este equipo». Aquí aparecerá su nombre.":"En tu teléfono Android o tableta, abre BMS, selecciona «Usar como emisor» y elige qué compartir. Los dos equipos deben estar en la misma red.");
         try{AccountDiscovery.NetworkRoute.get(this,null);discovery=new AccountDiscovery(this,account,this);discovery.discover(guide.active());}catch(Exception e){failed(e.getMessage());}
     }
     public void peers(List<AccountDiscovery.Peer> list){
