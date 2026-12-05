@@ -34,5 +34,14 @@ INSTRUMENTATION_RESULT: red=Biblioteca, menú de red y recorrido dirección, có
 INSTRUMENTATION_RESULT: reproductor=Foco, flecha, OK, demo, pausa, avance 10 s y búsqueda en la barra
 INSTRUMENTATION_CODE: -1
 
-Pendiente en el Fire Stick
+Pendiente al terminar la prueba con emulador
 Instalación y aparición en el lanzador de Amazon, mando físico, audio HDMI/Bluetooth, lectura de letras a distancia, permisos de micrófono, selectores de documentos y transferencia en la red del usuario. También queda pendiente medir duración y memoria de la separación con canciones completas y probar descargas de video de extremo a extremo. El Fire Stick quedó reservado durante toda la sesión.
+
+Prueba física Lenovo ↔ Fire TV Stick · 4 de diciembre de 2026
+Lenovo TB336FU con BMS 0.67 (API 36) y Fire TV Stick 4K Max AFTKRT (API 30) con BMS 0.67-TV.1. Se instaló en el Fire Stick el APK de la huella anterior y se abrió la actividad declarada para TV.
+Ambos equipos usaron BMS y sus menús de transferencia sobre la misma Wi-Fi. La PC introdujo los datos mediante ADB. Los archivos viajaron directamente entre los dos equipos.
+Lenovo → Fire TV y Fire TV → Lenovo: en ambos sentidos el receptor informó «Biblioteca restaurada. Pistas sin audio disponible: 0.».
+El archivo Modificadas/Test track - Sin voz.wav coincidió byte a byte según SHA-256: cae7d5d6d59e771ee196a9451385e21744a2493a03cf8bd17ab70d34d91e4dae. La carpeta de música de BMS en la Lenovo conservó un solo archivo con la huella inicial. En el Fire Stick quedó la misma copia. La demo está incluida en cada instalación.
+Al elegir la versión modificada en el Fire Stick, el reproductor preparó la pista de la biblioteca en 272 ms. La sesión multimedia pasó a reproducción y recibió una tecla de pausa enviada por ADB. Registró la posición de 18 370 ms y la pantalla mostró «EN PAUSA» en 0:18 / 1:22.
+En el teclado de Fire TV, «Siguiente» pasó de dirección a código y después cerró el teclado para usar «Recibir e importar».
+Esta prueba física acredita transporte, lectura y control de reproducción. La escucha por HDMI o Bluetooth, el mando físico, el micrófono y la separación de canciones completas siguen pendientes.
