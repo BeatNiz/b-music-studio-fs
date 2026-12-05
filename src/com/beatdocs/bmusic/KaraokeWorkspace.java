@@ -19,15 +19,6 @@ final class KaraokeWorkspace extends PracticeColumns {
     KaraokeWorkspace(Studio ui){super(ui,690,12,.51f,true);this.ui=ui;}
     void bind(LinearLayout session,FillingLyric current,TextView upcoming,Button backing,LinearLayout shortcuts,LinearLayout... groups){
         this.shortcuts=shortcuts;this.session=session;this.current=current;this.upcoming=upcoming;this.backing=backing;this.groups=groups;
-        // Share extra landscape height between the real actions in each visible group.
-        for(LinearLayout group:groups){
-            ((LayoutParams)group.getLayoutParams()).weight=1;
-            for(int i=1;i<group.getChildCount();i++){
-                LinearLayout row=(LinearLayout)group.getChildAt(i);
-                ((LayoutParams)row.getLayoutParams()).weight=1;
-                for(int j=0;j<row.getChildCount();j++)row.getChildAt(j).getLayoutParams().height=LayoutParams.MATCH_PARENT;
-            }
-        }
         tabs=ui.box(HORIZONTAL);right.addView(tabs,0);
         String[] names={"Letra","Ensayo","Voz"};
         selectors=new Button[names.length];
@@ -59,7 +50,14 @@ final class KaraokeWorkspace extends PracticeColumns {
         int width=View.MeasureSpec.getSize(w);boolean side=split(width,scale);
         boolean shortSide=side && c.screenHeightDp<Math.round(500*scale);
         int next=shortSide?2:(side?c.screenHeightDp<Math.round(650*scale):c.screenHeightDp<Math.round(990*scale))?1:0;
+        boolean tvColumns=side && width>=ui.dp(Math.round(780*scale));
+        if(tvColumns)next=0;
         if(groups!=null){
+            LinearLayout home=tvColumns?left:right;
+            if(groups[1].getParent()!=home){
+                ((ViewGroup)groups[1].getParent()).removeView(groups[1]);
+                home.addView(groups[1],tvColumns?home.getChildCount():right.indexOfChild(groups[0])+1);
+            }
             String label=(side?(width-ui.dp(12))*.49f:width)<ui.dp(Math.round(338*scale))?"Pista de apoyo":"Acompañamiento";
             if(!label.contentEquals(backing.getText()))backing.setText(label);
         }
@@ -70,7 +68,7 @@ final class KaraokeWorkspace extends PracticeColumns {
                 if(!ui.karaoke.lines.isEmpty())ui.karaoke.lyricStyle.applyPreview(current,true);
                 ui.karaoke.lyricStyle.applyPreview(upcoming,false);
             }
-            mode=next;for(LinearLayout group:groups)ui.pad(group,shortSide?6:10);updateGroups();LinearLayout dest=shortSide?right:left;
+            mode=next;for(LinearLayout group:groups)ui.pad(group,shortSide?6:10);updateGroups();LinearLayout dest=shortSide && !tvColumns?right:left;
             if(session.getParent()!=dest){((ViewGroup)session.getParent()).removeView(session);dest.addView(session,shortSide?1:left.getChildCount());}
             current.setMinHeight(ui.dp(compact?32:shortSide?32:64));
             current.setMaxLines(shortSide?1:next==1?2:5);current.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -87,7 +85,7 @@ final class KaraokeWorkspace extends PracticeColumns {
                 int required=getMeasuredHeight()+(shortcuts.getVisibility()==GONE?extra:0);
                 show=required<=ui.desk.viewportHeight;
             }
-            shortcuts.setVisibility(show?VISIBLE:GONE);
+            shortcuts.setVisibility(tvColumns || show?VISIBLE:GONE);
         }
         super.onMeasure(w,h);
     }

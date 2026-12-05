@@ -176,7 +176,7 @@ public final class Studio extends Activity {
     private Object backCallback;
     void syncBack(){
         if(android.os.Build.VERSION.SDK_INT<33 || desk==null || isDestroyed())return;
-        boolean needed=practiceOrigin!=null || karaoke.panel!=null || tutorial.active() || (!desk.wide() && desk.showPlayer);
+        boolean needed=practiceOrigin!=null || karaoke.panel!=null || tutorial.active() || (desk.showPlayer);
         if(needed && backCallback==null){
             android.window.OnBackInvokedCallback cb=this::onBackPressed;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,cb);backCallback=cb;
@@ -195,7 +195,6 @@ public final class Studio extends Activity {
         boolean karaokeOpen=karaoke.panel!=null;
         openFrom(track,settings.playOnSelect(),()->{
             desk.pane(false);
-            if(desk.wide()&&desk.collapsed){desk.collapsed=false;desk.visibility();}
             int index=first;for(int i=0;i<shown.size();i++)if(anchor.equals(shown.get(i).reference)){index=i;break;}
             list.requestFocus();list.setSelectionFromTop(index,offset);
         });
@@ -205,7 +204,7 @@ public final class Studio extends Activity {
         if(karaoke.panel!=null){karaoke.close();return;}
         if(practiceOrigin!=null){Runnable back=practiceOrigin;practiceOrigin=null;desk.pane(false);back.run();syncBack();return;}
         if(tutorial.back())return;
-        if(!desk.wide() && desk.showPlayer){desk.pane(false);return;}
+        if(desk.showPlayer){desk.pane(false);return;}
         super.onBackPressed();
     }
     boolean valid(){if(!e.prepared)toast("Selecciona una pista primero.");return e.prepared;}

@@ -45,3 +45,8 @@ El archivo Modificadas/Test track - Sin voz.wav coincidió byte a byte según SH
 Al elegir la versión modificada en el Fire Stick, el reproductor preparó la pista de la biblioteca en 272 ms. La sesión multimedia pasó a reproducción y recibió una tecla de pausa enviada por ADB. Registró la posición de 18 370 ms y la pantalla mostró «EN PAUSA» en 0:18 / 1:22.
 En el teclado de Fire TV, «Siguiente» pasó de dirección a código y después cerró el teclado para usar «Recibir e importar».
 Esta prueba física acredita transporte, lectura y control de reproducción. La escucha por HDMI o Bluetooth, el mando físico, el micrófono y la separación de canciones completas siguen pendientes.
+
+Revisión visual 0.67-TV.2 (código 70), 5 de diciembre de 2026
+APK firmado e instalado como actualización en el Fire TV Stick AFTKRT. SHA-256 DC736FECB98F74E3F89A4982FBF4DC78B383BF1876C312623E854860A04653DF.
+La comparativa de Biblioteca, Reproductor y Karaoke está en «Comparativa UI Fire TV.png». Las seis capturas proceden del mismo equipo a 1920 × 1080.
+Se verificaron los dos paneles de Biblioteca, el acceso a la pista «Test track - Sin voz», su pausa, el desplazamiento por foco hasta «Secciones y letras» y el regreso desde Karaoke a la lista. Se enviaron las teclas mediante ADB.

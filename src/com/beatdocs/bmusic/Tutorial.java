@@ -140,7 +140,6 @@ final class Tutorial {
         previous.setEnabled(step.ordinal()>0);
         next.setText(countReady || saved || (step==Lesson.STOP&&!ui.e.playing)?"Siguiente":"Saltar");
         demo.setVisibility(needsDemo?View.VISIBLE:View.GONE);
-        if(step.library() && ui.desk.wide())ui.desk.collapsed=false;
         ui.desk.pane(!step.library());
         target=needsDemo?demo:inKaraoke?ui.desk.tabPlayer:control();
         if(target!=null){

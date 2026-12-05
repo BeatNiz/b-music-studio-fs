@@ -24,7 +24,7 @@ final class Desk {
     int page;
 
     int playerY,viewportHeight;
-    LinearLayout playerShortcuts,transport;
+    LinearLayout playerShortcuts;
     final ImageView sleeve;
     final Button all,tabLibrary,tabPlayer,pointA,pointB,options;
     final TextView playerLabel,empty,scope,loopHelp;
@@ -33,12 +33,12 @@ final class Desk {
     final CheckBox loopCount;
     final Songs adapter=new Songs();
     boolean showPlayer;
-    boolean collapsed;
+
     final TextView libraryTitle;
     Button lists,mix,voice,preferences,search,explore,importSong;
 
     Desk(Studio ui){
-        this.ui=ui;skin=ui.skin;collapsed=ui.prefs.getBoolean("library.collapsed",false);
+        this.ui=ui;skin=ui.skin;
         root=new LinearLayout(ui){
             @Override protected void dispatchDraw(android.graphics.Canvas c){super.dispatchDraw(c);ui.tutorial.draw(c,this);}
         };root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(skin.background);ui.setContentView(root);
@@ -113,7 +113,7 @@ final class Desk {
                             natural+=naturalHeight(child,w);
                         }
                     }
-                    playerShortcuts.setVisibility(natural<=viewportHeight?VISIBLE:GONE);
+                    playerShortcuts.setVisibility(wide() || natural<=viewportHeight?VISIBLE:GONE);
                 }
                 super.onMeasure(w,h);
             }
@@ -139,8 +139,8 @@ final class Desk {
         media=new MediaTransport(ui,"Pista anterior","Pista siguiente",()->ui.playback.changeTrack(-1),()->ui.e.skipBy(-10000),
             this::togglePlayback,this::stopPlayback,()->ui.e.skipBy(10000),()->ui.playback.changeTrack(1));
         now.right.addView(media,lp(-1,-2));ui.play=media.play;
-        transport=row(now.right);transport.setGravity(Gravity.CENTER_VERTICAL);
-        ui.clock=ui.label("0:00  /  "+Studio.time(demo.durationMs),15,skin.muted);skin.numeric(ui.clock);ui.clock.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams clockSpace=weight();clockSpace.height=d(48);transport.addView(ui.clock,clockSpace);
+        ui.clock=ui.label("0:00  /  "+Studio.time(demo.durationMs),15,skin.muted);
+        skin.numeric(ui.clock);copy.addView(ui.clock);
         ui.practice.lyric=ui.label("",17,skin.accent);ui.practice.lyric.setVisibility(View.GONE);hero.addView(ui.practice.lyric);
         controls=card(desk,skin.surface,skin.line,16);top(controls,10);
         PracticeColumns practice=practiceControls=new PracticeColumns(ui,716,16,.49f,false){
@@ -189,8 +189,8 @@ final class Desk {
         skin.actionIconWhenWide(sections,R.drawable.ic_queue);
         skin.actionIconWhenWide(wave,R.drawable.ic_wave);
         sections.setLayoutParams(weight());LinearLayout.LayoutParams waveSpace=weight();waveSpace.leftMargin=d(6);wave.setLayoutParams(waveSpace);
-        ((LinearLayout.LayoutParams)heroCard.getLayoutParams()).weight=1;
-        ((LinearLayout.LayoutParams)controls.getLayoutParams()).weight=1;
+
+
         controls.setGravity(Gravity.CENTER_VERTICAL);
         layout();update();applyAppearance();tabLibrary.requestFocus();
     }
@@ -215,7 +215,7 @@ final class Desk {
     void styleValue(Button b){skin.button(b,skin.surface,skin.line,skin.text,8);b.setTextSize(18);}
     boolean wide(){
         android.content.res.Configuration c=ui.getResources().getConfiguration();
-        return c.screenWidthDp >= 1280;
+        return c.screenWidthDp >= 900 * Math.max(1f,c.fontScale) && c.screenWidthDp>c.screenHeightDp;
     }
     void practiceContent(View content){
         if(content!=null)playerY=scroll.getScrollY();
@@ -290,11 +290,7 @@ final class Desk {
         menu.show();
     }
     private void toggleLibrary(){
-        if(wide()){
-            collapsed=!collapsed;
-            ui.prefs.edit().putBoolean("library.collapsed",collapsed).apply();
-            layout();
-        }else {selectPane(false);ui.list.requestFocus();}
+        selectPane(false);ui.list.requestFocus();
     }
     private void selectPane(boolean player){
         boolean leftKaraoke=ui.karaoke.panel!=null;
@@ -304,19 +300,24 @@ final class Desk {
         if(player)media.play.requestFocus();
         if(leftKaraoke && player)ui.tutorial.done(Lesson.KARAOKE);
     }
-    void pane(boolean player){showPlayer=player;visibility();ui.syncBack();}
+    void pane(boolean player){
+        boolean changed=showPlayer!=player;
+        showPlayer=player;
+        if(changed && wide())layout();else visibility();
+        ui.syncBack();
+    }
     void visibility(){
         boolean wide=wide();
-        boolean expanded=wide?!collapsed:!showPlayer;
+        boolean expanded=!showPlayer;
         tabLibrary.setStateDescription(expanded?"Abierta":"Cerrada");
-        library.setVisibility((wide?!collapsed:!showPlayer)?View.VISIBLE:View.GONE);
+        library.setVisibility(expanded?View.VISIBLE:View.GONE);
         LinearLayout.LayoutParams playerSpace=(LinearLayout.LayoutParams)scroll.getLayoutParams();
-        int gap=wide&&!collapsed?d(12):0;
+        int gap=wide&&!showPlayer?d(12):0;
         if(playerSpace.leftMargin!=gap){playerSpace.leftMargin=gap;scroll.setLayoutParams(playerSpace);}scroll.setVisibility(wide||showPlayer?View.VISIBLE:View.GONE);
         boolean singing=ui.karaoke.panel!=null;
         styleTab(tabLibrary,expanded);
-        if(wide && expanded)skin.button(tabLibrary,skin.soft,skin.line,skin.text,14);
-        styleTab(tabPlayer,!singing && (wide || showPlayer));
+
+        styleTab(tabPlayer,!singing && showPlayer);
         styleTab(karaoke,singing);styleTab(midi,false);
         if(headerMenu.getVisibility()==View.VISIBLE){
             for(Button tab:new Button[]{tabLibrary,tabPlayer,karaoke,midi})tab.setPadding(d(4),0,d(4),0);
@@ -330,29 +331,19 @@ final class Desk {
         root.setPadding(d(safeX),d(safeY),d(safeX),d(safeY));
         int w=ui.getResources().getConfiguration().screenWidthDp-2*safeX;
         boolean wide=wide(),compact=w<600;int gutter=compact?8:14;
-        int libraryWidth=Math.min(420,Math.max(304,w/3-20));
+        int libraryWidth=Math.min(420,Math.max(340,w/3-20));
         libraryWidth=Math.min(w/2,Math.max(260,libraryWidth+(DisplayScale.WIDTH.read(ui)-1)*64));
-        int playerWidth=w-2*gutter-(wide&&!collapsed?libraryWidth+12:0);
+        int playerWidth=w-2*gutter-(wide&&!showPlayer?libraryWidth+12:0);
         float fontScale=Math.max(1f,ui.getResources().getConfiguration().fontScale);
         int innerWidth=playerWidth-32;
         int height=ui.getResources().getConfiguration().screenHeightDp-2*safeY;
         tallPractice=height>w && height>=Math.round(1080*fontScale) && innerWidth>=600*fontScale;
-        LinearLayout clockHome=innerWidth<Math.round(410*fontScale)?seekHome:transport;
-        if(ui.clock.getParent()!=clockHome){
-            ((ViewGroup)ui.clock.getParent()).removeView(ui.clock);
-            if(clockHome==seekHome)clockHome.addView(ui.clock,0,lp(-1,-2));
-            else{LinearLayout.LayoutParams time=weight();time.height=d(48);clockHome.addView(ui.clock,time);}
-        }
         boolean splitPractice=!tallPractice && innerWidth>=Math.round(716*fontScale);
         int toolsWidth=splitPractice?(int)((innerWidth-16)*.49f):innerWidth;
         boolean stack=toolsWidth<Math.round(550*fontScale);
-        pageMode=height<635*fontScale || (innerWidth<716*fontScale && height<1060*fontScale);
+        pageMode=!wide && (height<635*fontScale || (innerWidth<716*fontScale && height<1060*fontScale));
         if(pageMode){stack=innerWidth<Math.round(550*fontScale);splitPractice=false;}
         shortWindow=height<500&&innerWidth>470;
-        LinearLayout utilityHome=shortWindow&&innerWidth>=560?infoHome:seekHome;
-        if(transport.getParent()!=utilityHome){
-            ((ViewGroup)transport.getParent()).removeView(transport);utilityHome.addView(transport);
-        }
         int targetHeight=d(tallPractice?Math.min(70,48+(height-1000)/6):48);
         for(Button b:new Button[]{ui.tempo,ui.tone,ui.lower,ui.raise,voice,metronome,options,pointA,pointB,ui.loop,fragments}){
             b.setMinHeight(targetHeight);b.setMinimumHeight(targetHeight);
