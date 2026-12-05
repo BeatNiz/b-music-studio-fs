@@ -24,7 +24,7 @@ public final class MidiStudio extends Activity {
     static final String[] GM=("Piano de cola|Piano brillante|Piano eléctrico de cola|Piano de taberna|Piano eléctrico 1|Piano eléctrico 2|Clavecín|Clavicordio|Celesta|Glockenspiel|Caja de música|Vibráfono|Marimba|Xilófono|Campanas tubulares|Dulcémele|Órgano de barras|Órgano percusivo|Órgano de rock|Órgano de iglesia|Armonio|Acordeón|Armónica|Bandoneón|Guitarra de nailon|Guitarra de acero|Guitarra de jazz|Guitarra limpia|Guitarra apagada|Guitarra saturada|Guitarra distorsionada|Armónicos de guitarra|Bajo acústico|Bajo de dedos|Bajo de púa|Bajo sin trastes|Bajo slap 1|Bajo slap 2|Bajo sintético 1|Bajo sintético 2|Violín|Viola|Violonchelo|Contrabajo|Cuerdas en trémolo|Cuerdas pizzicato|Arpa|Timbales|Cuerdas 1|Cuerdas 2|Cuerdas sintéticas 1|Cuerdas sintéticas 2|Coro ah|Voces oh|Voz sintética|Golpe orquestal|Trompeta|Trombón|Tuba|Trompeta con sordina|Trompa|Sección de metales|Metales sintéticos 1|Metales sintéticos 2|Saxofón soprano|Saxofón alto|Saxofón tenor|Saxofón barítono|Oboe|Corno inglés|Fagot|Clarinete|Flautín|Flauta|Flauta dulce|Flauta de pan|Botella soplada|Shakuhachi|Silbato|Ocarina|Solista cuadrada|Solista sierra|Calíope|Solista chiff|Charang|Solista vocal|Quintas|Bajo y solista|Fantasía|Colchón cálido|Polisintetizador|Colchón coral|Cuerdas frotadas|Colchón metálico|Halo|Barrido|Lluvia|Banda sonora|Cristal|Atmósfera|Brillo|Duendes|Ecos|Ciencia ficción|Sitar|Banjo|Shamisen|Koto|Kalimba|Gaita|Fídula|Shanai|Campanillas|Agogó|Steel drums|Caja china|Taiko|Tom melódico|Tambor sintético|Platillo invertido|Trastes de guitarra|Respiración|Mar|Pájaros|Teléfono|Helicóptero|Aplausos|Disparo").split("\\|");
     MidiStorage store;MidiSound sound;MidiDocument song=new MidiDocument();
     String name="Mi canción",file="";int track,channel;boolean dirty;
-    private int bg,card,ink,muted,accent,dialogTheme;
+    private int bg,card,ink,muted,accent,pitchFocusFill,dialogTheme;
     private LinearLayout root;private TextView title,summary,feedback;private Button play,trackButton,voice,tempo;
     private LinearLayout noteRows;
     private String notice="";private File pending;
@@ -44,6 +44,7 @@ public final class MidiStudio extends Activity {
         super.onCreate(state);setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         bg=dark?0xff191a1c:0xfff1eee7;card=dark?0xff28292c:0xfffffcf6;ink=dark?0xfff6f0e5:0xff242320;
         muted=dark?0xffc9c3b8:0xff635f57;accent=dark?0xffedc17b:0xff795210;
+        pitchFocusFill=dark?0xff60451b:0xfff5ca75;
         store=new MidiStorage(getFilesDir());sound=new MidiSound(this);draft=new AtomicFile(new File(getFilesDir(),"midi-draft"));
         if(state!=null){
             String filename=state.getString("pending","");
@@ -219,6 +220,29 @@ public final class MidiStudio extends Activity {
         };
         new AlertDialog.Builder(this,dialogTheme).setTitle("Editar notas").setAdapter(list,(d,i)->noteDialog(ns.get(i))).setNegativeButton("Cerrar",null).show();
     }
+    private Spinner pitchField(LinearLayout parent,int selectedPitch){
+        FrameLayout field=new FrameLayout(this);
+        field.setAddStatesFromChildren(true);
+        GradientDrawable focused=surface(pitchFocusFill,accent);
+        focused.setStroke(dp(3),accent);
+        android.graphics.drawable.StateListDrawable background=new android.graphics.drawable.StateListDrawable();
+        background.addState(new int[]{android.R.attr.state_focused},focused);
+        background.addState(new int[0],surface(card,muted));
+        field.setBackground(background);
+        parent.addView(field,new LinearLayout.LayoutParams(-1,-2));
+
+        // Keep the native picker and its arrow inside the full-width focus indicator.
+        Spinner pitch=new Spinner(this);
+        pitch.setFocusableInTouchMode(true);
+        String[] labels=new String[128];
+        for(int i=0;i<labels.length;i++)labels[i]=noteName(i)+" · "+i;
+        pitch.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels));
+        pitch.setSelection(selectedPitch);
+        FrameLayout.LayoutParams bounds=new FrameLayout.LayoutParams(-1,-2);
+        bounds.setMargins(dp(4),dp(3),dp(4),dp(3));
+        field.addView(pitch,bounds);
+        return pitch;
+    }
     private void noteDialog(MidiDocument.Note n){
         LinearLayout fields=box(1);fields.setBackgroundColor(card);fields.setPadding(dp(16),dp(6),dp(16),0);ScrollView scroll=new ScrollView(this);scroll.addView(fields);
         int last=0;if(n==null)for(MidiDocument.Note e:song.notes(track))last=Math.max(last,e.off.tick);
@@ -229,16 +253,17 @@ public final class MidiStudio extends Activity {
         LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(side?0:-1,-2,side?1:0);
         if(side)rp.leftMargin=dp(16);
         grid.addView(right,rp);
-        label(left,"Nota",14,muted,false);Spinner pitch=new Spinner(this);String[] labels=new String[128];
-        for(int i=0;i<128;i++)labels[i]=noteName(i)+" · "+i;
-        ArrayAdapter<String> options=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels);pitch.setAdapter(options);
-        pitch.setSelection(n==null?(channel==9?38:60):n.on.a());left.addView(pitch);
+        label(left,"Nota",14,muted,false);
+        Spinner pitch=pitchField(left,n==null?(channel==9?38:60):n.on.a());
         EditText start=number(left,"Inicio (pulso 1 = comienzo)",decimal(1+(n==null?last:n.on.tick)/(double)song.division),false);
         EditText duration=number(right,"Duración en negras",n==null?"1":decimal((n.off.tick-n.on.tick)/(double)song.division),false);
         EditText velocity=number(right,"Intensidad (1–127)",n==null?"90":Integer.toString(n.on.b()),true);
         AlertDialog.Builder b=new AlertDialog.Builder(this,dialogTheme).setTitle(n==null?"Añadir nota":"Editar nota").setView(scroll).setPositiveButton("Aplicar",null).setNegativeButton("Cancelar",null);
         if(n!=null)b.setNeutralButton("Quitar",(d,i)->confirm("Quitar nota",noteName(n.on.a()),()->{song.remove(track,n);change();}));
-        AlertDialog dialog=b.create();dialog.show();dialog.getButton(-1).setOnClickListener(v->{
+        AlertDialog dialog=b.create();
+        dialog.setOnShowListener(ignored->pitch.requestFocus());
+        dialog.show();
+        dialog.getButton(-1).setOnClickListener(v->{
             try{
                 long tick=Math.round((value(start)-1)*song.division),len=Math.round(value(duration)*song.division);
                 if(tick<0||tick>MidiDocument.MAX_TICK||len<1||len>MidiDocument.MAX_TICK-tick)throw new IllegalArgumentException();

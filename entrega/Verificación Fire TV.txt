@@ -63,3 +63,8 @@ En el tema claro, el formulario «Añadir nota» mostró Do4 · 60, inicio 1, du
 Con las teclas direccionales, central y Atrás enviadas por ADB al Stick se abrió MIDI desde Biblioteca. El foco inicial quedó en Pista 1. Dos pulsaciones abajo llevaron a Añadir nota. Al abrirse, el foco inicial estaba en el contenedor del formulario; abajo seleccionó la altura. Derecha y dos pulsaciones abajo llevaron a Aplicar. Se añadió un Do4, se abrió desde su fila y, al volver con Atrás, el foco regresó a esa misma nota. La lista completa también mostró la nota.
 El borrador de prueba se descartó. Al volver a entrar en MIDI se comprobó que la pista tenía cero notas.
 Con el mando físico, el usuario abrió Añadir nota con el botón central y pulsó abajo. El usuario confirmó el resaltado de Do4 · 60 y la jerarquía de Fire OS confirmó que el selector de altura tenía el foco. En la captura de la derecha, el foco se distingue por un círculo gris claro alrededor de la flecha del selector.
+
+Foco inicial de Añadir nota en TV.5, 5 de diciembre de 2026
+Se actualizó el Fire TV Stick AFTKRT de 0.67-TV.4 (72) a 0.67-TV.5 (73). Huella SHA-256 del APK 7C61CF916B9C034A593BD73BE7A4183C9FF088C9D8EEDFBFE12660BA0F7BCF9F.
+En el tema claro, al abrir Añadir nota con el botón central enviado por ADB, el selector de altura recibió el foco inmediatamente en Do4 · 60. La captura «Foco inicial MIDI en Fire Stick.png» muestra el relleno dorado y el contorno del campo completo.
+Otra pulsación central abrió la lista. Abajo y central seleccionaron Do♯4 · 61. A la derecha, el foco pasó a Duración y el selector de altura recuperó su fondo neutro. Al salir con Atrás y volver a abrir Añadir nota, el foco regresó directamente a Do4 · 60. La prueba se realizó sin guardar notas.
