@@ -50,3 +50,9 @@ Revisión visual 0.67-TV.2 (código 70), 5 de diciembre de 2026
 APK firmado e instalado como actualización en el Fire TV Stick AFTKRT. SHA-256 DC736FECB98F74E3F89A4982FBF4DC78B383BF1876C312623E854860A04653DF.
 La comparativa de Biblioteca, Reproductor y Karaoke está en «Comparativa UI Fire TV.png». Las seis capturas proceden del mismo equipo a 1920 × 1080.
 Se verificaron los dos paneles de Biblioteca, el acceso a la pista «Test track - Sin voz», su pausa, el desplazamiento por foco hasta «Secciones y letras» y el regreso desde Karaoke a la lista. Se enviaron las teclas mediante ADB.
+
+Revisión del Estudio MIDI, 5 de diciembre de 2026
+La comparativa «Comparativa MIDI Fire TV.png» identifica el origen de cada captura. En el Fire Stick se abrió el editor y el formulario Añadir nota en la compilación intermedia 0.67-TV.3. En ese formulario el fondo oscuro ocultaba los valores cuando la aplicación usaba el tema claro.
+La entrega 0.67-TV.4 (código 72) usa el tema del estudio en los diálogos y un fondo explícito en el formulario. SHA-256 del APK 1EE7DB1B510660216C3CB626B0D4C067A4007940D6B30E5D90EAA76497B94579. Se verificaron la firma v3, la alineación ZIP y los binarios ARM de 32 bits.
+Prueba en PC con el APK de entrega, Android 11 API 30, emulador x86 con traducción ARMv7, pantalla 1280 × 720 y densidad 213 dpi. Se añadieron cuatro notas. El editor mostró las tres primeras y la lista completa permitió abrir la del pulso 4. Con flechas y botón central se abrió la nota del pulso 2. Al quitarla y confirmar, quedaron los pulsos 1, 3 y 4. Atrás devolvió el control al editor. Con texto al 130 % se recuperó el borrador y se pudo abrir otra nota desplazándose con las flechas.
+Queda pendiente comprobar el contraste final del formulario y la navegación con el mando físico en Fire OS.

@@ -24,8 +24,9 @@ public final class MidiStudio extends Activity {
     static final String[] GM=("Piano de cola|Piano brillante|Piano eléctrico de cola|Piano de taberna|Piano eléctrico 1|Piano eléctrico 2|Clavecín|Clavicordio|Celesta|Glockenspiel|Caja de música|Vibráfono|Marimba|Xilófono|Campanas tubulares|Dulcémele|Órgano de barras|Órgano percusivo|Órgano de rock|Órgano de iglesia|Armonio|Acordeón|Armónica|Bandoneón|Guitarra de nailon|Guitarra de acero|Guitarra de jazz|Guitarra limpia|Guitarra apagada|Guitarra saturada|Guitarra distorsionada|Armónicos de guitarra|Bajo acústico|Bajo de dedos|Bajo de púa|Bajo sin trastes|Bajo slap 1|Bajo slap 2|Bajo sintético 1|Bajo sintético 2|Violín|Viola|Violonchelo|Contrabajo|Cuerdas en trémolo|Cuerdas pizzicato|Arpa|Timbales|Cuerdas 1|Cuerdas 2|Cuerdas sintéticas 1|Cuerdas sintéticas 2|Coro ah|Voces oh|Voz sintética|Golpe orquestal|Trompeta|Trombón|Tuba|Trompeta con sordina|Trompa|Sección de metales|Metales sintéticos 1|Metales sintéticos 2|Saxofón soprano|Saxofón alto|Saxofón tenor|Saxofón barítono|Oboe|Corno inglés|Fagot|Clarinete|Flautín|Flauta|Flauta dulce|Flauta de pan|Botella soplada|Shakuhachi|Silbato|Ocarina|Solista cuadrada|Solista sierra|Calíope|Solista chiff|Charang|Solista vocal|Quintas|Bajo y solista|Fantasía|Colchón cálido|Polisintetizador|Colchón coral|Cuerdas frotadas|Colchón metálico|Halo|Barrido|Lluvia|Banda sonora|Cristal|Atmósfera|Brillo|Duendes|Ecos|Ciencia ficción|Sitar|Banjo|Shamisen|Koto|Kalimba|Gaita|Fídula|Shanai|Campanillas|Agogó|Steel drums|Caja china|Taiko|Tom melódico|Tambor sintético|Platillo invertido|Trastes de guitarra|Respiración|Mar|Pájaros|Teléfono|Helicóptero|Aplausos|Disparo").split("\\|");
     MidiStorage store;MidiSound sound;MidiDocument song=new MidiDocument();
     String name="Mi canción",file="";int track,channel;boolean dirty;
-    private int bg,card,ink,muted,accent;
+    private int bg,card,ink,muted,accent,dialogTheme;
     private LinearLayout root;private TextView title,summary,feedback;private Button play,trackButton,voice,tempo;
+    private LinearLayout noteRows;
     private String notice="";private File pending;
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private AtomicFile draft;
@@ -39,6 +40,7 @@ public final class MidiStudio extends Activity {
     @Override public void onCreate(Bundle state){
         boolean dark=getSharedPreferences("practice",0).getBoolean(StudioSettings.DARK,false);
         setTheme(dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
+        dialogTheme=dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert;
         super.onCreate(state);setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         bg=dark?0xff191a1c:0xfff1eee7;card=dark?0xff28292c:0xfffffcf6;ink=dark?0xfff6f0e5:0xff242320;
         muted=dark?0xffc9c3b8:0xff635f57;accent=dark?0xffedc17b:0xff795210;
@@ -61,50 +63,81 @@ public final class MidiStudio extends Activity {
     }
     private Button button(LinearLayout p,String text,Runnable action){
         Button b=new Button(this);b.setAllCaps(false);b.setText(text);b.setTextColor(ink);b.setTextSize(15);b.setMinWidth(0);b.setMinimumWidth(0);
-        b.setMinHeight(dp(46));b.setPadding(dp(7),dp(4),dp(7),dp(4));b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(card));
+        b.setMinHeight(dp(48));b.setPadding(dp(7),dp(4),dp(7),dp(4));b.setBackgroundTintList(null);b.setStateListAnimator(null);
+        android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
+        GradientDrawable focus=surface(card,accent);focus.setStroke(dp(3),accent);
+        states.addState(new int[]{android.R.attr.state_pressed},surface(bg,accent));
+        states.addState(new int[]{android.R.attr.state_focused},focus);
+        states.addState(new int[0],surface(bg,0));b.setBackground(states);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(p.getOrientation()==0?0:-1,-2,p.getOrientation()==0?1:0);
-        p.addView(b,lp);b.setOnClickListener(v->action.run());return b;
+        lp.setMargins(dp(2),dp(2),dp(2),dp(2));p.addView(b,lp);b.setOnClickListener(v->action.run());return b;
     }
     private LinearLayout row(LinearLayout parent){LinearLayout r=box(0);parent.addView(r);return r;}
     private LinearLayout group(LinearLayout p,String heading,boolean side){
         LinearLayout g=box(1);g.setPadding(dp(12),dp(10),dp(12),dp(10));g.setBackground(surface(card,0));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(side?0:-1,-2,side?1:0);lp.setMargins(dp(4),dp(4),dp(4),dp(4));p.addView(g,lp);
-        label(g,heading,18,accent,true);return g;
+        if(!heading.isEmpty())label(g,heading,18,accent,true);
+        return g;
+    }
+    private boolean wideEditor(){
+        Configuration config=getResources().getConfiguration();
+        return config.screenWidthDp>=800*config.fontScale;
     }
     private void build(){
-        root=box(1);root.setBackgroundColor(bg);setContentView(root);fitBars(root);
-        LinearLayout bar=row(root);bar.setBackgroundColor(card);button(bar,"‹ BMS",this::onBackPressed);
-        TextView heading=label(bar,"Estudio MIDI",20,ink,true);heading.setGravity(Gravity.CENTER);
+        LinearLayout frame=box(1);setContentView(frame);fitBars(frame);
+        root=box(1);root.setBackgroundColor(bg);root.setPadding(dp(24),dp(12),dp(24),dp(12));
+        frame.setBackgroundColor(bg);frame.addView(root,new LinearLayout.LayoutParams(-1,-1));
+        LinearLayout bar=row(root);bar.setGravity(Gravity.CENTER_VERTICAL);
+        Button back=button(bar,"‹ BMS",this::onBackPressed);
+        back.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
+        TextView heading=label(bar,"Estudio MIDI",22,ink,true);heading.setPadding(dp(14),0,0,0);
+        heading.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
         play=button(bar,"Escuchar",()->{if(sound.playing)sound.stop();else sound.play(song);});
+        play.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
         ScrollView scroll=new ScrollView(this);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        boolean side=getResources().getConfiguration().screenWidthDp>=680*getResources().getConfiguration().fontScale;
-        LinearLayout panels=box(side?0:1);panels.setPadding(dp(6),dp(6),dp(6),dp(6));scroll.addView(panels);
+        boolean side=wideEditor();
+        LinearLayout panels=box(side?0:1);panels.setBaselineAligned(false);scroll.addView(panels);
         LinearLayout lib=group(panels,"Biblioteca MIDI",side);
+        if(side)((LinearLayout.LayoutParams)lib.getLayoutParams()).weight=.56f;
         LinearLayout r=row(lib);button(r,"Nueva canción",()->discard(()->nameDialog("Nueva canción","Mi canción",s->{load(new MidiDocument(),"");name=s;change();})));
         button(r,"Abrir guardada",()->library(false));
         r=row(lib);button(r,"Importar MIDI",()->discard(()->pick()));button(r,"SongParts ↗",()->discard(()->launch(new Intent(this,SongpartsBrowser.class),CATALOG)));
         button(lib,"Papelera MIDI",()->library(true));
-        LinearLayout editor=group(panels,"Editor",side);title=label(editor,"",22,ink,true);summary=label(editor,"",15,muted,false);
+        LinearLayout editor=group(panels,"",side);title=label(editor,"",24,ink,true);summary=label(editor,"",15,muted,false);
         r=row(editor);trackButton=button(r,"Pista",this::chooseTrack);button(r,"Añadir pista",()->{
             if(song.tracks.size()>=128){say("Máximo 128 pistas.");return;}
             nameDialog("Nombre de la nueva pista","Pista "+(song.tracks.size()+1),s->{song.tracks.add(new ArrayList<>());track=song.tracks.size()-1;channel=track%16;song.nameTrack(track,s);change();});
         });
         r=row(editor);voice=button(r,"Sonido",this::chooseSound);button(r,"Canal MIDI",this::chooseChannel);
-        r=row(editor);tempo=button(r,"Tempo",this::setTempo);button(r,"Probar sonido",this::audition);
-        r=row(editor);button(r,"Añadir nota",()->noteDialog(null));button(r,"Editar notas",this::chooseNote);
-        r=row(editor);button(r,"Guardar copia",()->nameDialog("Guardar copia",name,s->save(s,false)));
+        if(!side)r=row(editor);
+        tempo=button(r,"Tempo",this::setTempo);button(r,"Probar sonido",this::audition);
+        label(editor,"Notas de la pista",18,accent,true);
+        noteRows=box(1);editor.addView(noteRows);
+        r=row(editor);button(r,"Añadir nota",()->noteDialog(null));button(r,"Ver todas las notas",this::chooseNote);
+        label(lib,"Guardar y exportar",18,accent,true);
+        r=row(lib);button(r,"Guardar copia",()->nameDialog("Guardar copia",name,s->save(s,false)));
         button(r,"Guardar cambios",()->{if(file.isEmpty()){nameDialog("Guardar canción",name,s->save(s,false));return;}
             confirm("Guardar cambios en «"+file+"»","Se actualizará esta copia de tu biblioteca.",()->save(file,true));});
-        button(editor,"Exportar .mid",this::exportFile);
-        feedback=label(root,notice,15,muted,false);feedback.setPadding(dp(12),0,dp(12),dp(4));refresh();
+        button(lib,"Exportar .mid",this::exportFile);
+        feedback=label(root,notice,15,muted,false);feedback.setPadding(dp(12),0,dp(12),dp(4));feedback.setVisibility(notice.isEmpty()?View.GONE:View.VISIBLE);refresh();trackButton.requestFocus();
     }
     @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);build();}
     void transport(){if(play!=null)play.setText(sound.playing?"■ Detener":"▶ Escuchar");}
-    void say(String text){notice=text;if(feedback!=null){feedback.setText(text);feedback.announceForAccessibility(text);}}
+    void say(String text){notice=text;if(feedback!=null){feedback.setVisibility(View.VISIBLE);feedback.setText(text);feedback.announceForAccessibility(text);}}
     private void refresh(){
         if(title==null)return;title.setText(name+(dirty?"  •":""));trackButton.setText(song.trackName(track));
         voice.setText(channel==9?"Percusión":GM[song.program(track,channel)]);tempo.setText(decimal(song.bpm())+" BPM");
-        int n=song.notes(track).size();summary.setText("Pista "+(track+1)+" de "+song.tracks.size()+" · Canal "+(channel+1)+" · "+n+" notas");
+        List<MidiDocument.Note> notes=song.notes(track);
+        noteRows.removeAllViews();
+        int n=notes.size();
+        if(n==0)label(noteRows,"La pista está vacía.",15,muted,false);
+        for(int i=0;i<Math.min(3,n);i++){
+            MidiDocument.Note note=notes.get(i);
+            String pulse=decimal(1+note.on.tick/(double)song.division);
+            Button b=button(noteRows,noteName(note.on.a())+"    ·    Pulso "+pulse+"    ·    Canal "+((note.on.op&15)+1),()->noteDialog(note));
+            b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setPadding(dp(12),0,dp(12),0);
+        }
+        summary.setText("Pista "+(track+1)+" de "+song.tracks.size()+" · Canal "+(channel+1)+" · "+n+(n==1?" nota":" notas"));
         transport();
     }
     private static String decimal(double n){return java.math.BigDecimal.valueOf(n).setScale(5,java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();}
@@ -115,22 +148,22 @@ public final class MidiStudio extends Activity {
     }
     interface Named {void run(String value);}
     private void nameDialog(String caption,String initial,Named callback){
-        EditText field=new EditText(this);field.setSingleLine();field.setText(initial);field.selectAll();
+        EditText field=new EditText(this);field.setBackgroundColor(card);field.setTextColor(ink);field.setSingleLine();field.setText(initial);field.selectAll();
         field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(46)});
-        new AlertDialog.Builder(this).setTitle(caption).setView(field).setNegativeButton("Cancelar",null).setPositiveButton("Aceptar",(d,i)->{
+        new AlertDialog.Builder(this,dialogTheme).setTitle(caption).setView(field).setNegativeButton("Cancelar",null).setPositiveButton("Aceptar",(d,i)->{
             if(field.getText().toString().trim().isEmpty()){say("Escribe un nombre.");return;}
             callback.run(MidiStorage.title(field.getText().toString()));
         }).show();
     }
     private void confirm(String caption,String msg,Runnable action){
-        new AlertDialog.Builder(this).setTitle(caption).setMessage(msg).setNegativeButton("Cancelar",null).setPositiveButton("Continuar",(d,i)->action.run()).show();
+        new AlertDialog.Builder(this,dialogTheme).setTitle(caption).setMessage(msg).setNegativeButton("Cancelar",null).setPositiveButton("Continuar",(d,i)->action.run()).show();
     }
     private void discard(Runnable action){if(dirty)confirm("Cambiar de canción","Se descartarán los cambios si abres otra canción sin guardar.",action);else action.run();}
     private void library(boolean archived){
         String[] files=store.list(archived);if(files.length==0){say(archived?"La papelera está vacía.":"Aún no hay canciones MIDI guardadas.");return;}
-        new AlertDialog.Builder(this).setTitle(archived?"Restaurar de la papelera":"Biblioteca MIDI").setItems(files,(d,i)->{
+        new AlertDialog.Builder(this,dialogTheme).setTitle(archived?"Restaurar de la papelera":"Biblioteca MIDI").setItems(files,(d,i)->{
             if(archived){move(files[i],true);return;}
-            new AlertDialog.Builder(this).setTitle(files[i]).setItems(new String[]{"Abrir en el editor","Mover a la papelera"},(w,k)->{
+            new AlertDialog.Builder(this,dialogTheme).setTitle(files[i]).setItems(new String[]{"Abrir en el editor","Mover a la papelera"},(w,k)->{
                 if(k==0)discard(()->{try{load(store.load(files[i]),files[i]);say("Canción abierta.");}catch(IOException e){say(e.getMessage());}});
                 else confirm("Mover a la papelera",files[i],()->move(files[i],false));
             }).show();
@@ -142,21 +175,21 @@ public final class MidiStudio extends Activity {
     }
     private void chooseTrack(){
         String[] items=new String[song.tracks.size()];for(int i=0;i<items.length;i++)items[i]=(i+1)+" · "+song.trackName(i);
-        new AlertDialog.Builder(this).setTitle("Elegir pista").setSingleChoiceItems(items,track,(d,i)->{d.dismiss();track=i;channel=song.channel(i);refresh();})
+        new AlertDialog.Builder(this,dialogTheme).setTitle("Elegir pista").setSingleChoiceItems(items,track,(d,i)->{d.dismiss();track=i;channel=song.channel(i);refresh();})
             .setNeutralButton("Renombrar pista actual",(d,i)->nameDialog("Nombre de la pista",song.trackName(track),s->{song.nameTrack(track,s);change();}))
             .setNegativeButton("Cerrar",null).show();
     }
     private void chooseChannel(){
         String[] items=new String[16];for(int i=0;i<16;i++)items[i]="Canal "+(i+1)+(i==9?" · Percusión":"");
-        new AlertDialog.Builder(this).setTitle("Canal para notas nuevas").setSingleChoiceItems(items,channel,(d,i)->{d.dismiss();channel=i;refresh();}).show();
+        new AlertDialog.Builder(this,dialogTheme).setTitle("Canal para notas nuevas").setSingleChoiceItems(items,channel,(d,i)->{d.dismiss();channel=i;refresh();}).show();
     }
     private void chooseSound(){
         if(channel==9){say("En el canal 10, cada nota corresponde a un golpe de percusión.");return;}
         String[] families={"Pianos","Percusión afinada","Órganos y acordeones","Guitarras","Bajos","Cuerdas solistas","Conjuntos y coros","Metales","Lengüetas","Flautas","Sintetizadores solistas","Colchones","Texturas","Instrumentos del mundo","Percusión","Efectos"};
         int current=song.program(track,channel);
-        new AlertDialog.Builder(this).setTitle("Biblioteca de sonidos").setSingleChoiceItems(families,current/8,(family,f)->{
+        new AlertDialog.Builder(this,dialogTheme).setTitle("Biblioteca de sonidos").setSingleChoiceItems(families,current/8,(family,f)->{
             family.dismiss();String[] voices=Arrays.copyOfRange(GM,f*8,f*8+8);
-            new AlertDialog.Builder(this).setTitle(families[f]+" · Canal "+(channel+1))
+            new AlertDialog.Builder(this,dialogTheme).setTitle(families[f]+" · Canal "+(channel+1))
                 .setSingleChoiceItems(voices,current/8==f?current%8:-1,(d,i)->{
                     d.dismiss();song.program(track,channel,f*8+i);change();
                 }).setNegativeButton("Cancelar",null).show();
@@ -166,37 +199,44 @@ public final class MidiStudio extends Activity {
         MidiDocument one=new MidiDocument();one.program(0,channel,song.program(track,channel));one.note(0,null,0,480,channel==9?38:60,90,channel);sound.play(one);
     }
     private EditText number(LinearLayout p,String hint,String value,boolean integer){
-        label(p,hint,14,muted,false);EditText v=new EditText(this);v.setSingleLine();
+        label(p,hint,14,muted,false);EditText v=new EditText(this);v.setTextColor(ink);v.setSingleLine();
         v.setInputType(InputType.TYPE_CLASS_NUMBER|(integer?0:InputType.TYPE_NUMBER_FLAG_DECIMAL));v.setText(value);v.setSelectAllOnFocus(true);p.addView(v);return v;
     }
     private void setTempo(){
-        LinearLayout p=box(1);p.setPadding(dp(14),dp(8),dp(14),0);EditText field=number(p,"Pulsos por minuto",decimal(song.bpm()),false);
-        AlertDialog d=new AlertDialog.Builder(this).setTitle("Tempo inicial").setView(p).setNegativeButton("Cancelar",null).setPositiveButton("Aplicar",null).create();
+        LinearLayout p=box(1);p.setBackgroundColor(card);p.setPadding(dp(14),dp(8),dp(14),0);EditText field=number(p,"Pulsos por minuto",decimal(song.bpm()),false);
+        AlertDialog d=new AlertDialog.Builder(this,dialogTheme).setTitle("Tempo inicial").setView(p).setNegativeButton("Cancelar",null).setPositiveButton("Aplicar",null).create();
         d.show();d.getButton(-1).setOnClickListener(v->{try{double bpm=value(field);if(bpm<4||bpm>999)throw new NumberFormatException();song.bpm(bpm);change();d.dismiss();}catch(NumberFormatException ex){field.setError("De 4 a 999 BPM");}});
     }
     private static double value(EditText field){double n=Double.parseDouble(field.getText().toString().replace(',','.'));if(!Double.isFinite(n))throw new NumberFormatException();return n;}
     static String noteName(int pitch){return KEYS[pitch%12]+(pitch/12-1);}
     private void chooseNote(){
-        List<MidiDocument.Note> ns=song.notes(track);if(ns.isEmpty()){say("Esta pista aún no tiene notas. Toca Añadir nota.");return;}
+        List<MidiDocument.Note> ns=song.notes(track);if(ns.isEmpty()){say("Esta pista aún no tiene notas. Elige Añadir nota.");return;}
         ArrayAdapter<MidiDocument.Note> list=new ArrayAdapter<MidiDocument.Note>(this,android.R.layout.simple_list_item_1,ns){
             @Override public View getView(int position,View old,ViewGroup parent){
                 TextView t=(TextView)super.getView(position,old,parent);MidiDocument.Event e=ns.get(position).on;
                 t.setText(noteName(e.a())+" · Pulso "+decimal(1+e.tick/(double)song.division)+" · Canal "+((e.op&15)+1));return t;
             }
         };
-        new AlertDialog.Builder(this).setTitle("Editar notas").setAdapter(list,(d,i)->noteDialog(ns.get(i))).setNegativeButton("Cerrar",null).show();
+        new AlertDialog.Builder(this,dialogTheme).setTitle("Editar notas").setAdapter(list,(d,i)->noteDialog(ns.get(i))).setNegativeButton("Cerrar",null).show();
     }
     private void noteDialog(MidiDocument.Note n){
-        LinearLayout fields=box(1);fields.setPadding(dp(16),dp(6),dp(16),0);ScrollView scroll=new ScrollView(this);scroll.addView(fields);
+        LinearLayout fields=box(1);fields.setBackgroundColor(card);fields.setPadding(dp(16),dp(6),dp(16),0);ScrollView scroll=new ScrollView(this);scroll.addView(fields);
         int last=0;if(n==null)for(MidiDocument.Note e:song.notes(track))last=Math.max(last,e.off.tick);
-        label(fields,"Nota",14,muted,false);Spinner pitch=new Spinner(this);String[] labels=new String[128];
+        boolean side=wideEditor();
+        LinearLayout grid=box(side?0:1);fields.addView(grid);
+        LinearLayout left=box(1),right=box(1);
+        grid.addView(left,new LinearLayout.LayoutParams(side?0:-1,-2,side?1:0));
+        LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(side?0:-1,-2,side?1:0);
+        if(side)rp.leftMargin=dp(16);
+        grid.addView(right,rp);
+        label(left,"Nota",14,muted,false);Spinner pitch=new Spinner(this);String[] labels=new String[128];
         for(int i=0;i<128;i++)labels[i]=noteName(i)+" · "+i;
         ArrayAdapter<String> options=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels);pitch.setAdapter(options);
-        pitch.setSelection(n==null?(channel==9?38:60):n.on.a());fields.addView(pitch);
-        EditText start=number(fields,"Inicio (pulso 1 = comienzo)",decimal(1+(n==null?last:n.on.tick)/(double)song.division),false);
-        EditText duration=number(fields,"Duración en negras",n==null?"1":decimal((n.off.tick-n.on.tick)/(double)song.division),false);
-        EditText velocity=number(fields,"Intensidad (1–127)",n==null?"90":Integer.toString(n.on.b()),true);
-        AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(n==null?"Añadir nota":"Editar nota").setView(scroll).setPositiveButton("Aplicar",null).setNegativeButton("Cancelar",null);
+        pitch.setSelection(n==null?(channel==9?38:60):n.on.a());left.addView(pitch);
+        EditText start=number(left,"Inicio (pulso 1 = comienzo)",decimal(1+(n==null?last:n.on.tick)/(double)song.division),false);
+        EditText duration=number(right,"Duración en negras",n==null?"1":decimal((n.off.tick-n.on.tick)/(double)song.division),false);
+        EditText velocity=number(right,"Intensidad (1–127)",n==null?"90":Integer.toString(n.on.b()),true);
+        AlertDialog.Builder b=new AlertDialog.Builder(this,dialogTheme).setTitle(n==null?"Añadir nota":"Editar nota").setView(scroll).setPositiveButton("Aplicar",null).setNegativeButton("Cancelar",null);
         if(n!=null)b.setNeutralButton("Quitar",(d,i)->confirm("Quitar nota",noteName(n.on.a()),()->{song.remove(track,n);change();}));
         AlertDialog dialog=b.create();dialog.show();dialog.getButton(-1).setOnClickListener(v->{
             try{
