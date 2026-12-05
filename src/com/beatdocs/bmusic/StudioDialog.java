@@ -22,7 +22,7 @@ final class StudioDialog extends Dialog {
         Builder lesson(Lesson value){lesson=value;return this;}
         private String title, message;
         private View content;
-        private String[] items;
+        private java.util.List<String> items;
         private boolean choices;
         private int checked;
         private OnClickListener select;
@@ -33,7 +33,8 @@ final class StudioDialog extends Dialog {
         Builder setTitle(String value){title=value;return this;}
         Builder setMessage(String value){message=value;return this;}
         Builder setView(View value){content=value;return this;}
-        Builder setItems(String[] values,OnClickListener action){items=values;select=action;return this;}
+        Builder setItems(String[] values,OnClickListener action){return setItems(java.util.Arrays.asList(values),action);}
+        Builder setItems(java.util.List<String> values,OnClickListener action){items=values;select=action;return this;}
         Builder setSingleChoiceItems(String[] values,int index,OnClickListener action){
             choices=true;checked=index;return setItems(values,action);
         }
@@ -47,6 +48,8 @@ final class StudioDialog extends Dialog {
     private final Builder spec;
     private final Skin skin;
     private final Studio ui;
+    private Button positiveButton;
+    Button positiveButton(){return positiveButton;}
     private TextView message;
     java.util.function.BooleanSupplier guard;
     private ListView menuList;
@@ -58,14 +61,19 @@ final class StudioDialog extends Dialog {
     private Lesson visited;
 
     private StudioDialog(Builder spec){
-        super(spec.skin.ui,R.style.StudioPopup);
-        this.spec=spec;skin=spec.skin;ui=skin.ui;
-        setOwnerActivity(ui);
+        super(spec.skin.owner,R.style.StudioPopup);
+        this.spec=spec;skin=spec.skin;ui=skin.owner instanceof Studio?(Studio)skin.owner:null;
+        setOwnerActivity(skin.owner);
         setCanceledOnTouchOutside(true);
     }
 
     private LinearLayout.LayoutParams wrap(){return new LinearLayout.LayoutParams(-1,-2);}
-    private void inset(View v,int x,int y){v.setPadding(ui.dp(x),ui.dp(y),ui.dp(x),ui.dp(y));}
+    private TextView label(String value,int size,int color){
+        TextView text=new TextView(skin.context);
+        text.setText(value);text.setTextSize(size);text.setTextColor(color);
+        text.setGravity(Gravity.CENTER_VERTICAL);return text;
+    }
+    private void inset(View v,int x,int y){v.setPadding(skin.dp(x),skin.dp(y),skin.dp(x),skin.dp(y));}
 
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
@@ -74,18 +82,18 @@ final class StudioDialog extends Dialog {
                 |WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         LinearLayout card=new LinearLayout(skin.context){
             @Override protected void onMeasure(int widthSpec,int heightSpec){
-                View desk=ui.getWindow().getDecorView();
-                int width=desk.getWidth()>0?desk.getWidth():ui.getResources().getDisplayMetrics().widthPixels;
-                int height=desk.getHeight()>0?desk.getHeight():ui.getResources().getDisplayMetrics().heightPixels;
-                int w=Math.min(MeasureSpec.getSize(widthSpec),Math.min(spec.lesson==Lesson.KARAOKE?width:ui.dp(spec.panelIcon!=0?940:552),width-ui.dp(24)));
-                int h=Math.min(MeasureSpec.getSize(heightSpec),height-ui.dp(20));
+                View desk=skin.owner.getWindow().getDecorView();
+                int width=desk.getWidth()>0?desk.getWidth():skin.owner.getResources().getDisplayMetrics().widthPixels;
+                int height=desk.getHeight()>0?desk.getHeight():skin.owner.getResources().getDisplayMetrics().heightPixels;
+                int w=Math.min(MeasureSpec.getSize(widthSpec),Math.min(spec.lesson==Lesson.KARAOKE?width:skin.dp(spec.panelIcon!=0?940:552),width-skin.dp(24)));
+                int h=Math.min(MeasureSpec.getSize(heightSpec),height-skin.dp(20));
                 super.onMeasure(MeasureSpec.makeMeasureSpec(Math.max(1,w),MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(Math.max(1,h),MeasureSpec.AT_MOST));
             }
         };
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundDrawable(skin.shape(skin.surface,skin.line,16));
-        card.setPadding(ui.dp(2),ui.dp(2),ui.dp(2),ui.dp(2));
+        card.setPadding(skin.dp(2),skin.dp(2),skin.dp(2),skin.dp(2));
         card.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         setContentView(card);
         window.setLayout(-2,-2);
@@ -94,35 +102,36 @@ final class StudioDialog extends Dialog {
         LinearLayout header=new LinearLayout(skin.context);
         header.setGravity(Gravity.CENTER_VERTICAL);inset(header,16,8);
         ImageView mark=new ImageView(skin.context);mark.setImageResource(spec.panelIcon==0?R.drawable.studio_mark:spec.panelIcon);
+        if(ui==null)header.setBackground(skin.playerPanel());
         if(spec.panelIcon!=0){
-            mark.setBackground(skin.shape(skin.selected,0,10));mark.setColorFilter(skin.accent);ui.pad(mark,8);
+            mark.setBackground(skin.shape(skin.selected,0,10));mark.setColorFilter(skin.accent);inset(mark,8,8);
             header.setBackground(skin.playerPanel());
         }
-        header.addView(mark,new LinearLayout.LayoutParams(ui.dp(36),ui.dp(36)));
+        header.addView(mark,new LinearLayout.LayoutParams(skin.dp(36),skin.dp(36)));
         String caption=spec.title!=null?spec.title:"B-Music Studio";
         setTitle(caption);
-        TextView title=ui.label(caption,21,skin.text);title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        TextView title=label(caption,21,skin.text);title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         title.setMaxLines(2);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams name=new LinearLayout.LayoutParams(0,-2,1);name.leftMargin=ui.dp(12);
-        header.addView(title,name);header.setMinimumHeight(ui.dp(64));
+        LinearLayout.LayoutParams name=new LinearLayout.LayoutParams(0,-2,1);name.leftMargin=skin.dp(12);
+        header.addView(title,name);header.setMinimumHeight(skin.dp(64));
         if(!actions){
             Button close=new Button(skin.context);skin.button(close,skin.soft,0,skin.text,10);
             close.setText("×");close.setTextSize(23);close.setContentDescription("Cerrar");
             close.setOnClickListener(v->cancel());
-            header.addView(close,new LinearLayout.LayoutParams(ui.dp(48),ui.dp(48)));
+            header.addView(close,new LinearLayout.LayoutParams(skin.dp(48),skin.dp(48)));
         }
         card.addView(header,wrap());line(card);
 
-        String hint=ui.tutorial.hint(spec.lesson,spec.guidePanel);
+        String hint=ui==null?null:ui.tutorial.hint(spec.lesson,spec.guidePanel);
         if(hint!=null){
-            TextView guide=ui.label(hint,16,skin.text);guide.setBackgroundColor(skin.selected);inset(guide,16,8);
+            TextView guide=label(hint,16,skin.text);guide.setBackgroundColor(skin.selected);inset(guide,16,8);
             card.addView(guide,wrap());
             visited=ui.tutorial.visit(spec.lesson);
         }
         View body=spec.content;
         if(spec.items!=null)body=items();
         else if(body==null){
-            message=ui.label(spec.message,17,skin.text);inset(message,18,16);body=message;
+            message=label(spec.message,17,skin.text);inset(message,18,16);body=message;
         }
         if(body instanceof EditText){
             LinearLayout field=new LinearLayout(skin.context);inset(field,16,12);
@@ -140,7 +149,7 @@ final class StudioDialog extends Dialog {
                     int required=getPaddingLeft()+getPaddingRight();
                     for(int i=0;i<getChildCount();i++){
                         View button=getChildAt(i);button.measure(MeasureSpec.UNSPECIFIED,MeasureSpec.UNSPECIFIED);
-                        required+=button.getMeasuredWidth()+ui.dp(5);
+                        required+=button.getMeasuredWidth()+skin.dp(5);
                     }
                     setOrientation(required>MeasureSpec.getSize(width)?VERTICAL:HORIZONTAL);super.onMeasure(width,height);
                 }
@@ -155,27 +164,28 @@ final class StudioDialog extends Dialog {
 
     private void line(LinearLayout box){
         View line=new View(skin.context);line.setBackgroundColor(skin.line);
-        box.addView(line,new LinearLayout.LayoutParams(-1,ui.dp(1)));
+        box.addView(line,new LinearLayout.LayoutParams(-1,skin.dp(1)));
     }
     private void action(LinearLayout bar,String label,int role,OnClickListener handler){
         if(label==null)return;
         Button btn=new Button(skin.context);boolean primary=role==BUTTON_POSITIVE;
         skin.button(btn,primary?Skin.GOLD:skin.soft,0,primary?Skin.INK:skin.text,9);
+        if(primary)positiveButton=btn;
         btn.setText(label);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
-        lp.leftMargin=ui.dp(5);bar.addView(btn,lp);
+        lp.leftMargin=skin.dp(5);bar.addView(btn,lp);
         btn.setOnClickListener(v->{if(role==BUTTON_NEGATIVE && guard!=null && guard.getAsBoolean())return;dismiss();if(handler!=null)handler.onClick(this,role);});
     }
 
     private ListView items(){
         ListView list=menuList=new ListView(skin.context);
-        list.setCacheColorHint(0);list.setDivider(new ColorDrawable(skin.line));list.setDividerHeight(ui.dp(1));
+        list.setCacheColorHint(0);list.setDivider(new ColorDrawable(skin.line));list.setDividerHeight(skin.dp(1));
         list.setSelector(skin.states(0,0,skin.pressed,5));list.setDrawSelectorOnTop(true);
         if(spec.choices)list.setChoiceMode(AbsListView.CHOICE_MODE_SINGLE);
         if(spec.listHeader!=null)list.addHeaderView(spec.listHeader,null,false);
         list.setAdapter(new BaseAdapter(){
-            public int getCount(){return spec.items.length;}
-            public Object getItem(int i){return spec.items[i];}
+            public int getCount(){return spec.items.size();}
+            public Object getItem(int i){return spec.items.get(i);}
             public long getItemId(int i){return i;}
             public View getView(int i,View recycled,ViewGroup parent){
                 CheckedTextView row=(CheckedTextView)recycled;
@@ -185,13 +195,13 @@ final class StudioDialog extends Dialog {
                     inset(row,20,8);
                     if(spec.choices)row.setCheckMarkDrawable(R.drawable.choice_radio);
                     else skin.icon(row,R.drawable.ic_chevron,true);
-                    row.setMinHeight(ui.dp(52));
+                    row.setMinHeight(skin.dp(52));
                 }
-                row.setText(spec.items[i]);row.setChecked(spec.choices && i==spec.checked);
+                row.setText(spec.items.get(i));row.setChecked(spec.choices && i==spec.checked);
                 return row;
             }
         });
-        if(spec.choices && spec.checked>=0 && spec.checked<spec.items.length){
+        if(spec.choices && spec.checked>=0 && spec.checked<spec.items.size()){
             list.setItemChecked(spec.checked,true);list.setSelection(spec.checked);
         }
         list.setOnItemClickListener((parent,v,i,id)->{
@@ -212,20 +222,23 @@ final class StudioDialog extends Dialog {
     };
     private void sizePanel(int available){
         if(available<=0)return;
-        int width=Math.min(ui.dp(940),Math.max(1,available-ui.dp(24)));
+        int width=Math.min(skin.dp(spec.panelIcon!=0?940:552),Math.max(1,available-skin.dp(24)));
         if(getWindow().getAttributes().width!=width)getWindow().setLayout(width,-2);
     }
     @Override protected void onStart(){
         super.onStart();
-        if(spec.panelIcon!=0){
-            View desk=ui.getWindow().getDecorView();sizePanel(desk.getWidth());
+        if(spec.panelIcon!=0 || ui==null){
+            View desk=skin.owner.getWindow().getDecorView();sizePanel(desk.getWidth());
             desk.addOnLayoutChangeListener(resizePanel);
         }
-        ui.settings.applySounds(getWindow().getDecorView());ui.popups.add(this);
+        if(ui!=null){ui.settings.applySounds(getWindow().getDecorView());ui.popups.add(this);}
         if(menuList!=null)menuList.requestFocus();
     }
     @Override protected void onStop(){
-        if(spec.panelIcon!=0)ui.getWindow().getDecorView().removeOnLayoutChangeListener(resizePanel);
-        ui.popups.remove(this);super.onStop();ui.tutorial.visitClosed(visited);visited=null;
+        if(spec.panelIcon!=0 || ui==null)skin.owner.getWindow().getDecorView().removeOnLayoutChangeListener(resizePanel);
+        if(ui!=null)ui.popups.remove(this);
+        super.onStop();
+        if(ui!=null)ui.tutorial.visitClosed(visited);
+        visited=null;
     }
 }
