@@ -56,6 +56,7 @@ final class KaraokeStage {
             empty.setGravity(Gravity.CENTER);root.addView(empty,new LinearLayout.LayoutParams(-1,0,1));
         }else{
             lyrics.setVerticalFadingEdgeEnabled(true);lyrics.setFadingEdgeLength(ui.dp(34));lyrics.setDivider(null);lyrics.setClipToPadding(false);lyrics.setVerticalScrollBarEnabled(false);
+            lyrics.setSelector(ui.skin.states(0,0,ui.skin.pressed,8));lyrics.setDrawSelectorOnTop(true);
             lyrics.setContentDescription("Letra sincronizada");lyrics.setAdapter(rows);
             root.addView(lyrics,new LinearLayout.LayoutParams(-1,0,1));
             lyrics.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
@@ -69,19 +70,22 @@ final class KaraokeStage {
         root.addView(seek,new LinearLayout.LayoutParams(-1,ui.dp(42)));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onStartTrackingTouch(SeekBar v){dragging=true;}
-            public void onProgressChanged(SeekBar v,int n,boolean user){if(user)time.setText(Studio.time(n));}
+            public void onProgressChanged(SeekBar v,int n,boolean user){if(user){time.setText(Studio.time(n));if(!dragging){ui.e.seek(n);second=-1;}}}
             public void onStopTrackingTouch(SeekBar v){dragging=false;second=-1;ui.e.seek(v.getProgress());}
         });
         transport=new KaraokeTransport(owner);root.addView(transport);
         window.setContentView(root);window.getWindow().setBackgroundDrawable(new ColorDrawable(0));
         window.setCanceledOnTouchOutside(false);
+        window.setOnKeyListener((dialog,key,event)->ui.remoteKey(event));
+        window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         window.setOnDismissListener(d->{
             lights.stop();
             if(graphic!=null){root.removeView(graphic);graphicParent.addView(graphic,graphicIndex,graphicParams);}
-            if(owner.stage==this)owner.stage=null;
+            if(owner.stage==this){owner.stage=null;if(owner.transport!=null)owner.transport.play.requestFocus();}
         });
     }
-    void show(){expanded=DisplayOption.FULL.enabled(ui);window.show();resize();update(ui.e.pos());}
+    MediaTransport controls(){return transport;}
+    void show(){expanded=DisplayOption.FULL.enabled(ui);window.show();resize();update(ui.e.pos());transport.play.requestFocus();}
     void resize(){
         Window w=window.getWindow();android.graphics.Rect bounds=ui.getWindowManager().getCurrentWindowMetrics().getBounds();
         size.setText(expanded?"Contraer":"Maximizar");
@@ -96,7 +100,7 @@ final class KaraokeStage {
     }
     void refreshStyle(){rows.notifyDataSetChanged();center(false);}
     private void center(boolean animate){
-        if(active<0)return;
+        if(active<0 || lyrics.hasFocus())return;
         if(animate)lyrics.smoothScrollToPositionFromTop(active,0,220);
         else lyrics.setSelectionFromTop(active,0);
     }

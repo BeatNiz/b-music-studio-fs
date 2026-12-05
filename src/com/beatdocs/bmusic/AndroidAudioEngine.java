@@ -92,7 +92,13 @@ final class AndroidAudioEngine {
         b.environment().put("PYTHONDONTWRITEBYTECODE", "1");
         b.environment().put("SSL_CERT_FILE", new File(engine,"python/usr/etc/tls/cert.pem").getPath());
         String py = new File(engine,"python/usr/lib").getPath(), ff = new File(engine,"ffmpeg/usr/lib").getPath();
-        b.environment().put("LD_LIBRARY_PATH", executable.equals("libffmpeg.so") ? ff+":"+py : py+":"+ff);
+        // The x86 Android emulator starts a host process before loading the ARM guest.
+        // Sending ARM paths to the host loader prevents even the translator from starting.
+        boolean translated="ranchu".equals(android.os.Build.HARDWARE)
+                && android.os.Build.SUPPORTED_ABIS[0].startsWith("x86");
+        String pathVariable=translated?"NDK_TRANSLATION_GUEST_LD_LIBRARY_PATH":"LD_LIBRARY_PATH";
+        boolean ffCommand=executable.equals("libffmpeg.so") || executable.equals("libffprobe.so");
+        b.environment().put(pathVariable,ffCommand ? ff+":"+py : py+":"+ff);
         b.environment().put("HOME", job.getPath());
         b.environment().put("TMPDIR", job.getPath());
         return b;

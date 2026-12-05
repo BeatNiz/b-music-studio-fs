@@ -1,5 +1,8 @@
 $ErrorActionPreference='Stop'
 Set-Location -LiteralPath $PSScriptRoot
+New-Item -Force -Type Directory .build/tmp | Out-Null
+$env:TEMP=$env:TMP=(Resolve-Path .build/tmp).Path
+$env:JAVA_TOOL_OPTIONS='-Djava.io.tmpdir="'+$env:TEMP+'"'
 $env:JAVA_HOME=(Get-ChildItem "$env:USERPROFILE\.jdks" -Directory -Filter 'ms-17*' | Sort-Object Name -Descending | Select-Object -First 1).FullName
 $env:PATH="$env:JAVA_HOME\bin;$env:PATH"
 $sdk="$env:LOCALAPPDATA\Android\Sdk"
@@ -17,7 +20,7 @@ Get-ChildItem -LiteralPath $classesRoot -File -Recurse -Filter '*.class' | ForEa
 }
 
 Run python @('tools/demo.py')
-Run "$bt\aapt.exe" @('package','-f','-m','-J','.build/generated','-M','AndroidManifest.xml','-I',$api,'-S','res')
+Run "$bt\aapt.exe" @('package','-f','-m','--custom-package','com.beatdocs.bmusic','-J','.build/generated','-M','AndroidManifest.xml','-I',$api,'-S','res')
 Run python @('tools/android_audio_runtime.py','--classpath')
 Run javac (@('--release','8','-encoding','UTF-8','-classpath',($api+';lib/jlayer-1.0.1.jar;.build/android-media/ort.jar;lib/mididriver/classes.jar'),'-d','.build/classes')+@((Get-ChildItem src,.build/generated -Recurse -Filter *.java).FullName))
 Run jar @('cf','.build/classes.jar','-C','.build/classes','.')
@@ -31,7 +34,7 @@ Run "$bt\zipalign.exe" @('-f','4','.build/base.apk','.build/aligned.apk')
 $productionDir=Join-Path $PSScriptRoot 'firma-local'
 if(Test-Path -LiteralPath $productionDir){
     $key=Join-Path $productionDir 'B-Music-Studio.p12'
-    $secret=Get-Content -LiteralPath (Join-Path $productionDir 'acceso.dpapi') -Raw | ConvertTo-SecureString
+    $secret=(Get-Content -LiteralPath (Join-Path $productionDir 'acceso.dpapi') -Raw).Trim() | ConvertTo-SecureString
     try {
         $env:BMS_RELEASE_PASS=[System.Net.NetworkCredential]::new('',$secret).Password
         Run "$bt\apksigner.bat" @('sign','--ks',$key,'--ks-key-alias','bmusic','--ks-pass','env:BMS_RELEASE_PASS','--v1-signing-enabled','true','--v4-signing-enabled','false','--out','.build/tested.apk','.build/aligned.apk')
@@ -42,10 +45,14 @@ if(Test-Path -LiteralPath $productionDir){
     Run "$bt\apksigner.bat" @('sign','--ks',$key,'--ks-pass','pass:android','--v1-signing-enabled','true','--v4-signing-enabled','false','--out','.build/tested.apk','.build/aligned.apk')
 }
 Run "$bt\apksigner.bat" @('verify','--min-sdk-version','30','.build/tested.apk')
-Copy-Item .build/tested.apk 'entrega/B-Music Studio.apk' -Force
-if((Get-FileHash -LiteralPath '.build/tested.apk').Hash -ne (Get-FileHash -LiteralPath 'entrega/B-Music Studio.apk').Hash){
-    throw "La copia final del APK no coincide"
+Run python @('tools/verify_fire_tv.py','.build/tested.apk')
+$delivery=Join-Path $PSScriptRoot 'entrega/B-Music Studio TV.apk'
+$verified=(Resolve-Path '.build/tested.apk').Path
+if(Test-Path -LiteralPath $delivery){
+    [IO.File]::Replace($verified,$delivery,[NullString]::Value)
+} else {
+    [IO.File]::Move($verified,$delivery)
 }
-foreach($outputFile in '.build/base.apk','.build/aligned.apk','.build/tested.apk'){
+foreach($outputFile in '.build/base.apk','.build/aligned.apk'){
     Remove-Item -LiteralPath $outputFile
 }

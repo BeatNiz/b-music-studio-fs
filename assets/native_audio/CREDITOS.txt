@@ -7,7 +7,7 @@ BMS usa una conversión cuantizada de los modelos de voz, bajo y batería.
 Motor de inferencia: Microsoft ONNX Runtime 1.23.2, licencia MIT.
 https://github.com/microsoft/onnxruntime
 
-Entorno de Python, QuickJS y ejecutables FFmpeg para ARM64:
+Entorno de Python, QuickJS y ejecutables FFmpeg para ARMv7 (armeabi-v7a):
 https://github.com/deniscerri/youtubedl-android
 Distribución Android 0.19.0 en Maven Central.
 FFmpeg: https://ffmpeg.org/

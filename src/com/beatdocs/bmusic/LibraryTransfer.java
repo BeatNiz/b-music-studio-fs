@@ -12,7 +12,7 @@ import java.net.*;
 final class LibraryTransfer {
     private static final String TITLE="Transferir biblioteca";
     static void menu(Studio ui){
-        String[] choices={"Enviar por Wi-Fi","Recibir por Wi-Fi","Enviar por Bluetooth…","Importar ZIP recibido…","Exportar un ZIP…"};
+        String[] choices={"Enviar por red local","Recibir por red local","Enviar por Bluetooth…","Importar ZIP recibido…","Exportar un ZIP…"};
         ui.skin.dialog().setTitle(TITLE).setItems(choices,(dialog,i)->{
             switch(i){
                 case 0: send(ui);break;
@@ -82,11 +82,11 @@ final class LibraryTransfer {
                     if(!live(ui)){ready.close();return;}
                     wait.dismiss();
                     LinearLayout box=ui.box(1);
-                    box.addView(ui.label("En el otro equipo, abre «Recibir por Wi-Fi» en BMS o escribe esta dirección en su navegador.",16,ui.skin.text));
+                    box.addView(ui.label("En el otro equipo, abre «Recibir por red local» (o «Recibir por Wi-Fi») en BMS o escribe esta dirección en su navegador.",16,ui.skin.text));
                     TextView address=ui.label("http://"+ready.address(),21,ui.skin.text);address.setTextIsSelectable(true);box.addView(address);
                     TextView code=ui.label("Código   "+ready.code,21,ui.skin.text);code.setTextIsSelectable(true);box.addView(code);
                     box.addView(ui.label("Usa una red de confianza. El envío por red local va sin cifrar. El código sirve para una descarga y vence en 10 minutos.",14,ui.skin.muted));
-                    StudioDialog dialog=ui.skin.dialog().setTitle("Enviar por Wi-Fi").setView(box).setNegativeButton("Cerrar envío",null).create();
+                    StudioDialog dialog=ui.skin.dialog().setTitle("Enviar por red local").setView(box).setNegativeButton("Cerrar envío",null).create();
                     session[0]=dialog;dialog.setOnDismissListener(d->ready.close());dialog.show();
                     dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 });
@@ -99,17 +99,36 @@ final class LibraryTransfer {
     }
     private static void receiver(Studio ui){
         LinearLayout form=ui.box(1);
-        form.addView(ui.label("En el otro equipo abre «Enviar por Wi-Fi». Usa la misma red de confianza. Las pistas y listas recibidas se combinarán con las tuyas.",15,ui.skin.muted));
+        form.addView(ui.label("En el otro equipo abre «Enviar por red local» o «Enviar por Wi-Fi». Usa la misma red de confianza. Las pistas y listas recibidas se combinarán con las tuyas.",15,ui.skin.muted));
         EditText address=new EditText(ui.skin.context);address.setSingleLine();address.setHint("Dirección y puerto");address.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);form.addView(address);
         EditText code=new EditText(ui.skin.context);code.setSingleLine();code.setHint("Código de ocho dígitos");code.setInputType(InputType.TYPE_CLASS_NUMBER);form.addView(code);
-        StudioDialog dialog=ui.skin.dialog().setTitle("Recibir por Wi-Fi").setView(form).setNegativeButton("Cancelar",null).create();
-        ui.button(form,"Recibir e importar",()->{
+        StudioDialog dialog=ui.skin.dialog().setTitle("Recibir por red local").setView(form).setNegativeButton("Cancelar",null).create();
+        address.setId(android.view.View.generateViewId());code.setId(android.view.View.generateViewId());
+        address.setNextFocusDownId(code.getId());address.setNextFocusForwardId(code.getId());
+        address.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
+        code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(8)});
+        Button receive=ui.button(form,"Recibir e importar",()->{
             InetSocketAddress endpoint;
             try{endpoint=LibraryLan.endpoint(address.getText().toString());}catch(IOException invalid){address.setError(invalid.getMessage());return;}
             String pin=code.getText().toString().trim();if(!pin.matches("[0-9]{8}")){code.setError("Introduce ocho dígitos.");return;}
             dialog.dismiss();receive(ui,endpoint,pin);
         });
-        dialog.show();
+        receive.setId(android.view.View.generateViewId());
+        code.setNextFocusDownId(receive.getId());code.setNextFocusForwardId(receive.getId());
+        code.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        code.setOnEditorActionListener((view,action,event)->{
+            if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE)return false;
+            receive.requestFocus();return false;
+        });
+        address.setOnKeyListener((v,key,event)->moveField(key,event,android.view.KeyEvent.KEYCODE_DPAD_DOWN,code));
+        code.setOnKeyListener((v,key,event)->moveField(key,event,android.view.KeyEvent.KEYCODE_DPAD_DOWN,receive)
+                ||moveField(key,event,android.view.KeyEvent.KEYCODE_DPAD_UP,address));
+        dialog.show();address.requestFocus();
+    }
+    private static boolean moveField(int key,android.view.KeyEvent event,int direction,android.view.View target){
+        if(key!=direction)return false;
+        if(event.getAction()==android.view.KeyEvent.ACTION_DOWN && event.getRepeatCount()==0)target.requestFocus();
+        return true;
     }
     private static void receive(Studio ui,InetSocketAddress endpoint,String code){
         StudioDialog wait=progress(ui,"Recibiendo biblioteca");

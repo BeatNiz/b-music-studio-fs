@@ -65,7 +65,7 @@ final class Desk {
         body=ui.box(0);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         library=ui.box(1);library.setBackgroundDrawable(skin.shape(skin.surface,skin.line,14));ui.pad(library,14);
         LinearLayout libTitle=row(library);libraryTitle=heading("Biblioteca",20);libTitle.addView(libraryTitle,weight());
-        importSong=ui.button(libTitle,"Importar / exportar",()->ui.files.pick());
+        importSong=ui.button(libTitle,"Red local",()->LibraryTransfer.menu(ui));
         explore=ui.button(libTitle,"⋮",this::libraryMenu);
         explore.setContentDescription("Opciones de biblioteca");explore.setTooltipText("Opciones de biblioteca");
         explore.setTextSize(24);explore.setPadding(0,0,0,0);
@@ -192,7 +192,7 @@ final class Desk {
         ((LinearLayout.LayoutParams)heroCard.getLayoutParams()).weight=1;
         ((LinearLayout.LayoutParams)controls.getLayoutParams()).weight=1;
         controls.setGravity(Gravity.CENTER_VERTICAL);
-        layout();update();applyAppearance();
+        layout();update();applyAppearance();tabLibrary.requestFocus();
     }
     final LinearLayout settings,speedCard,pitchCard,loopRow;
     private int d(int n){return ui.dp(n);}
@@ -215,7 +215,7 @@ final class Desk {
     void styleValue(Button b){skin.button(b,skin.surface,skin.line,skin.text,8);b.setTextSize(18);}
     boolean wide(){
         android.content.res.Configuration c=ui.getResources().getConfiguration();
-        return c.screenWidthDp>=880 || (c.screenWidthDp>=740 && c.screenWidthDp>c.screenHeightDp);
+        return c.screenWidthDp >= 1280;
     }
     void practiceContent(View content){
         if(content!=null)playerY=scroll.getScrollY();
@@ -272,12 +272,14 @@ final class Desk {
     }
     private void libraryMenu(){
         PopupMenu menu=new PopupMenu(skin.context,explore);
-        menu.getMenu().add(0,1,0,"Explorar colección");
+        menu.getMenu().add(0,4,0,"Importar / exportar archivos");
+        menu.getMenu().add(0,1,1,"Explorar colección");
         menu.getMenu().add(0,2,1,"Gestión de biblioteca");
         menu.getMenu().add(0,3,2,"Papelera").setIcon(R.drawable.ic_trash);
         menu.setForceShowIcon(true);
         menu.setOnMenuItemClickListener(item->{
             switch(item.getItemId()){
+                case 4: ui.files.pick();break;
                 case 1: ui.browser.show();break;
                 case 2: ui.browser.manage();break;
                 case 3: ui.browser.tools.trash();break;
@@ -292,13 +294,14 @@ final class Desk {
             collapsed=!collapsed;
             ui.prefs.edit().putBoolean("library.collapsed",collapsed).apply();
             layout();
-        }else pane(!showPlayer);
+        }else {selectPane(false);ui.list.requestFocus();}
     }
     private void selectPane(boolean player){
         boolean leftKaraoke=ui.karaoke.panel!=null;
         ui.karaoke.openingStage=null;
         ui.karaoke.close();
         pane(player);
+        if(player)media.play.requestFocus();
         if(leftKaraoke && player)ui.tutorial.done(Lesson.KARAOKE);
     }
     void pane(boolean player){showPlayer=player;visibility();ui.syncBack();}
@@ -323,14 +326,16 @@ final class Desk {
         skin.tab(tab,active);
     }
     void layout(){
-        int w=ui.getResources().getConfiguration().screenWidthDp;
+        int safeX=24,safeY=12;
+        root.setPadding(d(safeX),d(safeY),d(safeX),d(safeY));
+        int w=ui.getResources().getConfiguration().screenWidthDp-2*safeX;
         boolean wide=wide(),compact=w<600;int gutter=compact?8:14;
         int libraryWidth=Math.min(420,Math.max(304,w/3-20));
         libraryWidth=Math.min(w/2,Math.max(260,libraryWidth+(DisplayScale.WIDTH.read(ui)-1)*64));
         int playerWidth=w-2*gutter-(wide&&!collapsed?libraryWidth+12:0);
         float fontScale=Math.max(1f,ui.getResources().getConfiguration().fontScale);
         int innerWidth=playerWidth-32;
-        int height=ui.getResources().getConfiguration().screenHeightDp;
+        int height=ui.getResources().getConfiguration().screenHeightDp-2*safeY;
         tallPractice=height>w && height>=Math.round(1080*fontScale) && innerWidth>=600*fontScale;
         LinearLayout clockHome=innerWidth<Math.round(410*fontScale)?seekHome:transport;
         if(ui.clock.getParent()!=clockHome){

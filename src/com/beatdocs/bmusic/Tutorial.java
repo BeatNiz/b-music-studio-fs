@@ -37,7 +37,7 @@ final class Tutorial {
         if(active || welcome!=null || ui.e.playing || ui.prefs.getBoolean(INVITED,false) ||
                 !Intent.ACTION_MAIN.equals(intent.getAction()))return;
         welcome=ui.skin.dialog().setTitle("Bienvenido a B-Music Studio")
-            .setMessage("Empieza con una canción de muestra. La guía te indicará dónde tocar para escucharla, repetir un fragmento y guardarlo para otro ensayo. También puedes ir directamente a Ecualizador y perfiles o Exportar canciones y fragmentos. Puedes salir y continuar desde Ajustes → Tutorial.")
+            .setMessage("Empieza con una canción de muestra. Usa las flechas del mando para mover el foco, el botón central para elegir y Atrás para volver. En Biblioteca → Red local puedes recibir las pistas de otro equipo con BMS.")
             .setNeutralButton("Elegir un tema",(d,i)->{ui.prefs.edit().putBoolean(INVITED,true).apply();topics();})
             .setNegativeButton("Ahora no",(d,i)->ui.prefs.edit().putBoolean(INVITED,true).apply())
             .setPositiveButton("Empezar",(d,i)->start(Lesson.DEMO)).create();

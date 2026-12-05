@@ -86,7 +86,7 @@ public final class Studio extends Activity {
     }
     private void buildDesk(boolean dark){
         skin=new Skin(this,dark);desk=new Desk(this);tutorial.bind();settings.applySounds(desk.root);
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(SeekBar s){dragging=true;}public void onProgressChanged(SeekBar s,int v,boolean user){if(user)clock.setText(time(v));}public void onStopTrackingTouch(SeekBar s){dragging=false;clockSecond=-1;e.seek(s.getProgress());tutorial.done(Lesson.SEEK);}});
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(SeekBar s){dragging=true;}public void onProgressChanged(SeekBar s,int v,boolean user){if(user){clock.setText(time(v));if(!dragging && e.prepared){e.seek(v);tutorial.done(Lesson.SEEK);}}}public void onStopTrackingTouch(SeekBar s){dragging=false;clockSecond=-1;e.seek(s.getProgress());tutorial.done(Lesson.SEEK);}});
     }
     void changeTheme(boolean dark){
         boolean pane=desk.showPlayer;boolean singing=karaoke.panel!=null;if(singing)karaoke.close();
@@ -108,6 +108,14 @@ public final class Studio extends Activity {
     }
     final Versions versions=new Versions(this);
     QueuePanel queue;
+    boolean remoteKey(KeyEvent event){
+        if(desk==null)return false;
+        MediaTransport controls=karaoke.stage!=null?karaoke.stage.controls():karaoke.panel!=null?karaoke.transport:desk.media;
+        return controls.handleRemote(event,e.playing);
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent event){
+        return remoteKey(event)||super.dispatchKeyEvent(event);
+    }
     @Override protected void onNewIntent(android.content.Intent intent){
         super.onNewIntent(intent);setIntent(intent);sharedAudio(intent);tutorial.offer(intent);
     }
@@ -189,7 +197,7 @@ public final class Studio extends Activity {
             desk.pane(false);
             if(desk.wide()&&desk.collapsed){desk.collapsed=false;desk.visibility();}
             int index=first;for(int i=0;i<shown.size();i++)if(anchor.equals(shown.get(i).reference)){index=i;break;}
-            list.setSelectionFromTop(index,offset);
+            list.requestFocus();list.setSelectionFromTop(index,offset);
         });
         if(karaokeOpen)karaoke.follow(track);
     }
@@ -219,7 +227,7 @@ public final class Studio extends Activity {
         status.setText(shown.size()==files?fileCount:shown.size()+(shown.size()==1?" canción · ":" canciones · ")+fileCount);desk.filterChanged();
     }
     void open(Track t){open(t,true);}
-    void open(Track t,boolean startPlaying){practiceOrigin=null;rehearsalList="";playback.open(t,startPlaying);desk.pane(true);}
+    void open(Track t,boolean startPlaying){practiceOrigin=null;rehearsalList="";playback.open(t,startPlaying);desk.pane(true);desk.media.play.requestFocus();}
     void displayTrack(Track t){soundPanel.close();karaoke.close();clockSecond=-1;desk.sleeve.setImageResource(Skin.SLEEVES[Skin.sleeve(t)]);browser.cover(t,desk.sleeve);title.setText(t.title);artist.setText(t.artist);desk.update();seek.setProgress(0);practice.load();}
     void persist(){prefs.edit().putInt("A"+e.track.key,e.a).putInt("B"+e.track.key,e.b).apply();changed();}
     public void ready(){totalMs=e.duration();seek.setMax(totalMs);changed();karaoke.trackReady();}

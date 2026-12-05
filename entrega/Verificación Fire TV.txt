@@ -1,0 +1,38 @@
+B-Music Studio para Fire TV Stick · 0.67-TV.1 · Verificación en PC
+Equipo objetivo: AFTKRT, Fire OS 8, Android 11 API 30, ARM de 32 bits.
+Base: BMS 0.67, b8d960acb2541008a5b87da3d7201e13145c3305.
+Pruebas del 4 de diciembre de 2026. Emulador local, Google APIs x86 API 30 r16, traducción ARMv7. Pantalla horizontal 1280 × 720.
+
+SHA-256 del APK: A66BA69A650596DFC7F1E63C67734C2DD1A36E87F677C78B16427B1003A2E040
+Tamaño en bytes: 88311287
+Verified using v3 scheme (APK Signature Scheme v3): true
+Signer #1 certificate DN: CN=B-Music Studio Fire TV
+Signer #1 certificate SHA-256 digest: 95f35c729609ab4dd79b2126ee5fa06b267f7b8b5c0c0dc5553a55ce7914dda1
+Zipalign a 4 bytes: OK.
+B-Music Studio TV.apk: 9 bibliotecas/ejecutables y 252 ELF internos ARM32 verificados.
+
+Prueba de motores y transferencia entre dos bibliotecas de prueba en el emulador
+El ZIP incluyó audio, una letra, un archivo de ejemplo con extensión de video y MIDI. Se comprobaron contenido y referencias después de restaurar dos veces. El video de muestra solo prueba la copia del archivo. Beat This se ejecutó con una entrada de prueba. La salida de los modelos de voz, batería y bajo se verificó por duración, con un segundo de la demo. FFmpeg convirtió un segundo de WAV a MP3 y FFprobe leyó su duración.
+INSTRUMENTATION_RESULT: bass=PCM estéreo, 176400 bytes
+INSTRUMENTATION_RESULT: drums=PCM estéreo, 176400 bytes
+INSTRUMENTATION_RESULT: formatoAnterior=OK
+INSTRUMENTATION_RESULT: fusion=Dos importaciones; MIDI homónimo preservado, letras, video, lista con referencias locales y EQ recuperados.
+INSTRUMENTATION_RESULT: libffmpeg.so=Salida 0
+INSTRUMENTATION_RESULT: libffprobe.so=Salida 0 1.044898
+INSTRUMENTATION_RESULT: libpython.so=Salida 0 OpenSSL 3.5.2 5 Aug 2025
+INSTRUMENTATION_RESULT: libqjs.so=Salida 0 7
+INSTRUMENTATION_RESULT: midi=Inicio, note-on, note-off y cierre
+INSTRUMENTATION_RESULT: onnx=Beat This produjo 256 logits
+INSTRUMENTATION_RESULT: receptor=SHA-256 íntegro, código incorrecto rechazado y envío de un uso
+INSTRUMENTATION_RESULT: vocals=PCM estéreo, 176400 bytes
+INSTRUMENTATION_CODE: -1
+
+Prueba de interfaz y recepción desde Windows por la red virtual del emulador
+INSTRUMENTATION_RESULT: karaoke=Ensayo, escenario, pausa, salto de frase LRC y dos pasos de Atrás
+INSTRUMENTATION_RESULT: pc=Lista transferida desde la PC por Wi-Fi virtual mediante el formulario
+INSTRUMENTATION_RESULT: red=Biblioteca, menú de red y recorrido dirección, código, recibir
+INSTRUMENTATION_RESULT: reproductor=Foco, flecha, OK, demo, pausa, avance 10 s y búsqueda en la barra
+INSTRUMENTATION_CODE: -1
+
+Pendiente en el Fire Stick
+Instalación y aparición en el lanzador de Amazon, mando físico, audio HDMI/Bluetooth, lectura de letras a distancia, permisos de micrófono, selectores de documentos y transferencia en la red del usuario. También queda pendiente medir duración y memoria de la separación con canciones completas y probar descargas de video de extremo a extremo. El Fire Stick quedó reservado durante toda la sesión.

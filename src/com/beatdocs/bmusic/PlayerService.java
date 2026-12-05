@@ -26,6 +26,15 @@ public final class PlayerService extends Service {
         if(Build.VERSION.SDK_INT>=21){
             session=new android.media.session.MediaSession(this,"BMS");
             session.setCallback(new android.media.session.MediaSession.Callback(){
+                @Override public boolean onMediaButtonEvent(Intent intent){
+                    KeyEvent key=intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                    if(key!=null && playback.screen!=null && playback.screen.visible && playback.screen.remoteKey(key))return true;
+                    return super.onMediaButtonEvent(intent);
+                }
+                public void onFastForward(){playback.engine.skipBy(10000);}
+                public void onRewind(){playback.engine.skipBy(-10000);}
+                public void onSkipToPrevious(){playback.changeTrack(-1);}
+                public void onStop(){playback.engine.stopAtStart();}
                 public void onPause(){playback.engine.pause();}
                 public void onPlay(){playback.engine.play();}
                 public void onSkipToNext(){playback.advance(true);}
@@ -58,7 +67,10 @@ public final class PlayerService extends Service {
             .setContent(view).setContentIntent(open).setOngoing(true).getNotification();
         startForeground(1,note);
         if(Build.VERSION.SDK_INT>=21){
-            session.setPlaybackState(new android.media.session.PlaybackState.Builder().setActions(518)
+            session.setPlaybackState(new android.media.session.PlaybackState.Builder().setActions(android.media.session.PlaybackState.ACTION_PLAY_PAUSE | android.media.session.PlaybackState.ACTION_PLAY
+                    | android.media.session.PlaybackState.ACTION_PAUSE | android.media.session.PlaybackState.ACTION_STOP
+                    | android.media.session.PlaybackState.ACTION_FAST_FORWARD | android.media.session.PlaybackState.ACTION_REWIND
+                    | android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT | android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS)
                 .setState(android.media.session.PlaybackState.STATE_PLAYING,e.pos(),e.speed/100f).build());return;
         }
         remote.setPlaybackState(RemoteControlClient.PLAYSTATE_PLAYING);

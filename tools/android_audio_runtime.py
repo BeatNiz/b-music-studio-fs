@@ -1,4 +1,4 @@
-"""Pack the pinned ARM64 Android tools into the unsigned APK."""
+"""Pack the pinned ARMv7 Android tools into the unsigned APK."""
 import hashlib
 import io
 import json
@@ -12,8 +12,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".build/android-media"
-ABI = "arm64-v8a"
-BASE = "https://repo.maven.apache.org/maven2/io/github/deniscerri/youtubedl-android"
+ABI = "armeabi-v7a"
+BASE = "https://maven-central.storage-download.googleapis.com/maven2/io/github/deniscerri/youtubedl-android"
 AARS = {
     "library": "c5fdca03d5b82e838fa846783e57eb0a48d3a930070f2ade50402b6c37cad61c",
     "ffmpeg": "b4e321b93b4d70d2eea3b706b36b5b10618dfc0cec6eb0cc261c3d4fad88df54",
@@ -46,14 +46,14 @@ def fetch(name, url, digest):
 
 
 COMPACT_SHA = {
-    "library": "432bdd2780034d522680b4848f1028d4fde436580bb63079137185fb6463d391",
-    "ffmpeg": "a338c69d0f9522bfc73c529c6383f6db7a578a27ef19a82c1e0e3773f18415c8",
-    "ort": "9c1404e25de96e5e4fcb652d8f5521dc8c0b7f18426781f8a1a9eb94301acc52",
+    "library": "983b3db9a88848d06fccfd7a20a30119b944382cf36fee22280c0c7c57990796",
+    "ffmpeg": "df5b67a0ce5f66cd730a4e7b9ca0851bd7ae3a65043d41c624fc1b692d270496",
+    "ort": "b4851004287259a2951daa76ac037a88775e30f9d8ec1abec83d8bcaf2731a35",
 }
 
 
 def android_slice(component, name, url, digest):
-    compact = CACHE / (component+"-arm64.zip")
+    compact = CACHE / f"{component}-{ABI}.zip"
     if compact.exists() and checksum(compact) == COMPACT_SHA[component]:
         return compact
     original = fetch(name, url, digest)
@@ -73,7 +73,7 @@ def android_slice(component, name, url, digest):
 
 
 def ort():
-    return android_slice("ort", "ort.aar", "https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.23.2/onnxruntime-android-1.23.2.aar",
+    return android_slice("ort", "ort.aar", "https://maven-central.storage-download.googleapis.com/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.23.2/onnxruntime-android-1.23.2.aar",
                  "82048d1f462218adae4ba76477089ab0ba76093d84f733540066db1a8ba6b827")
 
 
@@ -124,7 +124,7 @@ def pack(apk):
         for source in ("vocals","drums","bass"):
             app.write(ROOT / f"lib/umxhq/{source}.onnx", f"assets/umxhq/{source}.onnx", zipfile.ZIP_DEFLATED)
         app.write(payload, "assets/native_audio/engine.zip")
-        revision = "|".join([*AARS.values(), *(digest for _, digest in WHEELS.values()), "payload-v1"])
+        revision = "|".join([*AARS.values(), *(digest for _, digest in WHEELS.values()), ABI, "payload-v1"])
         app.writestr("assets/native_audio/revision", hashlib.sha256(revision.encode("ascii")).hexdigest())
 
 

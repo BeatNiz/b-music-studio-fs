@@ -86,7 +86,7 @@ final class StudioDialog extends Dialog {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundDrawable(skin.shape(skin.surface,skin.line,16));
         card.setPadding(ui.dp(2),ui.dp(2),ui.dp(2),ui.dp(2));
-        card.setFocusableInTouchMode(true);
+        card.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         setContentView(card);
         window.setLayout(-2,-2);
 
@@ -170,7 +170,7 @@ final class StudioDialog extends Dialog {
     private ListView items(){
         ListView list=menuList=new ListView(skin.context);
         list.setCacheColorHint(0);list.setDivider(new ColorDrawable(skin.line));list.setDividerHeight(ui.dp(1));
-        list.setSelector(skin.states(0,0,skin.pressed,5));
+        list.setSelector(skin.states(0,0,skin.pressed,5));list.setDrawSelectorOnTop(true);
         if(spec.choices)list.setChoiceMode(AbsListView.CHOICE_MODE_SINGLE);
         if(spec.listHeader!=null)list.addHeaderView(spec.listHeader,null,false);
         list.setAdapter(new BaseAdapter(){
@@ -222,6 +222,7 @@ final class StudioDialog extends Dialog {
             desk.addOnLayoutChangeListener(resizePanel);
         }
         ui.settings.applySounds(getWindow().getDecorView());ui.popups.add(this);
+        if(menuList!=null)menuList.requestFocus();
     }
     @Override protected void onStop(){
         if(spec.panelIcon!=0)ui.getWindow().getDecorView().removeOnLayoutChangeListener(resizePanel);

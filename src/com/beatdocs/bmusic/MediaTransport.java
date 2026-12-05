@@ -30,6 +30,23 @@ class MediaTransport extends LinearLayout {
                 ui.skin.states(primary?Skin.GOLD:0,0,ui.skin.pressed,20),inset));
         }
     }
+    boolean handleRemote(android.view.KeyEvent event,boolean playing){
+        ImageButton target;
+        switch(event.getKeyCode()){
+            case android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: target=play;break;
+            case android.view.KeyEvent.KEYCODE_MEDIA_PLAY: target=playing?null:play;break;
+            case android.view.KeyEvent.KEYCODE_MEDIA_PAUSE: target=playing?play:null;break;
+            case android.view.KeyEvent.KEYCODE_MEDIA_STOP: target=stop;break;
+            case android.view.KeyEvent.KEYCODE_MEDIA_REWIND: target=rewind;break;
+            case android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: target=forward;break;
+            case android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS: target=previous;break;
+            case android.view.KeyEvent.KEYCODE_MEDIA_NEXT: target=next;break;
+            default:return false;
+        }
+        if(event.getAction()==android.view.KeyEvent.ACTION_DOWN && event.getRepeatCount()==0
+                && target!=null && target.isEnabled())target.performClick();
+        return true;
+    }
     void playing(boolean active){
         describe(play,active?R.drawable.media_pause:R.drawable.media_play,active?"Pausar":"Reproducir");
     }

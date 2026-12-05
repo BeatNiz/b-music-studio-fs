@@ -3,5 +3,9 @@ __pycache__/
 *.jks
 *.keystore
 assets/test_track.wav
+*.p12
+*.pfx
+*.dpapi
+/entrega/*.apk
 /firma-local/
 /respaldos-locales/

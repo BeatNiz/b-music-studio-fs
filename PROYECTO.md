@@ -1,6 +1,26 @@
-# B-Music Studio 0.67
+# B-Music Studio para Fire TV Stick
 
-Aplicación local para practicar, escuchar y mezclar en Android. El dispositivo de referencia es la Lenovo TB336FU con Android 16. Esta edición requiere Android 11 o posterior. El instalador vigente está en `entrega/B-Music Studio.apk`. La aplicación conserva el repertorio y los puntos A–B de la versión anterior al actualizar con la misma firma.
+El port parte de BMS 0.67, commit `b8d960acb2541008a5b87da3d7201e13145c3305`. La entrega es `entrega/B-Music Studio TV.apk`, versión **0.67-TV.1**. Usa el paquete `com.beatdocs.bmusic.firetv` y una firma propia. La biblioteca se puede traer desde la edición Android de BMS 0.67.
+
+El objetivo es el **Fire TV Stick 4K Max de 2.ª generación (AFTKRT)**, con Fire OS 8 sobre Android 11. El APK requiere API 30 o superior, apunta a API 36 y lleva bibliotecas `armeabi-v7a`. Los sistemas anteriores a API 30 y los equipos con Vega OS quedan fuera de esta entrega. [Ficha del modelo de Amazon](https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices)
+
+## Uso con el mando
+
+- **Biblioteca** abre la colección. Usa las flechas y el botón central para elegir una pista. **Red local** permite enviar o recibir una biblioteca. Para recibir desde la Lenovo, elige **Enviar por Wi-Fi** en ella y escribe en el televisor la dirección con puerto y el código de ocho dígitos. Ambos equipos deben estar en la misma red local de confianza. Los archivos también se pueden abrir desde **Opciones de biblioteca → Importar / exportar archivos** cuando el sistema tenga un selector de documentos.
+- **Reproductor** lleva el foco al botón de reproducción. Las teclas multimedia permiten pausar y saltar diez segundos. Con la barra de posición enfocada, izquierda y derecha desplazan el audio.
+- **Karaoke** abre el ensayo. Reproducir abre el escenario y las teclas de pista anterior o siguiente permiten ir a una frase con tiempo. Atrás vuelve al ensayo y una segunda pulsación vuelve al reproductor.
+
+## Compilar y verificar en PC
+
+Ejecuta `.\build.ps1` en PowerShell 7 desde la carpeta del port. Usa el JDK 17 y el SDK Android de la PC. El script comprueba los SHA-256 de las dependencias descargadas, firma el candidato, verifica el paquete y sus binarios ARM de 32 bits y sustituye la entrega al terminar. Los materiales privados de esta edición están en `firma-local/`, fuera de Git. La contraseña está protegida por DPAPI de la cuenta de Windows. Los respaldos privados corresponden a `respaldos-locales/`, también excluida.
+
+Las pruebas de integración están en `tools/fire-tv-qa/`. Después de compilar, `.\tools\fire-tv-qa\run.ps1` puede repetirse con un emulador desechable Android 11 x86 que anuncie `armeabi-v7a`, denominado `BmsTv`, en el puerto 5574 y con el servidor ADB local en 5047. Se usó la imagen Google APIs x86 API 30 revisión 16, pantalla horizontal de 1280 × 720 y 213 dpi. La prueba crea datos de ejemplo en ese emulador. El servidor HTTP de la PC escucha en loopback.
+
+La comprobación estática independiente se ejecuta con `python tools/verify_fire_tv.py "entrega/B-Music Studio TV.apk"`. Los resultados y el alcance de la prueba física pendiente se encuentran en `entrega/Verificación Fire TV.txt`.
+
+## Funciones heredadas de BMS 0.67
+
+Las secciones siguientes describen las herramientas de la edición Android de origen. Las mediciones históricas en la Lenovo corresponden a esa edición.
 
 El logo original está en `artwork/logo-bms.png`. Se usa en el lanzador, la barra superior, los diálogos y la notificación. Los temas claro y oscuro usan carbón, oro y plata. En **Ajustes → Sonido**, la opción **Sonidos de interacción** permite usar o silenciar los sonidos táctiles de Android. El metrónomo se controla desde cada canción.
 
@@ -8,7 +28,7 @@ En el reproductor, marca A y B y activa la repetición para ensayar ese tramo. C
 
 ## Importar y exportar archivos
 
-Desde **Biblioteca → Importar → Pistas de audio**, mantén pulsado el primer archivo en el selector de Android y toca las demás pistas. Se guardan copias en **Importadas**. En el reproductor, **Practicar → Más opciones → Exportar pista o fragmento** permite guardar el original en una ubicación elegida, la práctica en Modificadas y el tramo A–B en Fragmentos. Para sacar una copia de la biblioteca, mantén pulsada la pista y elige **Exportar archivo…**.
+Desde **Biblioteca → Opciones de biblioteca → Importar / exportar archivos → Pistas de audio**, mantén pulsado el primer archivo en el selector de Android y toca las demás pistas. Se guardan copias en **Importadas**. En el reproductor, **Practicar → Más opciones → Exportar pista o fragmento** permite guardar el original en una ubicación elegida, la práctica en Modificadas y el tramo A–B en Fragmentos. Para sacar una copia de la biblioteca, mantén pulsada la pista y elige **Exportar archivo…**.
 
 **Importar → Letra o gráficos** asocia un archivo LRC, TXT, SRT, WebVTT o CDG con la canción que indica el menú. También hay botones **Importar letra** y **Exportar letra** en Karaoke. Al importar puedes revisar la letra antes de aplicarla. LRC conserva los tiempos y TXT guarda las palabras. Las letras que todavía se están sincronizando se pueden guardar como TXT. En **Importar → Canción de karaoke**, elige un KAR/MID con letra o un ZIP con una sola pareja MP3+CDG del mismo nombre. Después pulsa **Abrir karaoke**.
 
@@ -44,11 +64,11 @@ Las descargas de YouTube, las conversiones de formato y las separaciones complet
 
 En **Gestión de biblioteca → Respaldo portátil…** elige un ZIP con los audios o uno de ajustes, listas y letras. Mantén BMS abierta hasta que termine la copia o la restauración. El ZIP conserva el contenido de las carpetas gestionadas, los favoritos, marcas A–B, fragmentos, ajustes por canción, letras y gráficos asociados. La modalidad sin audio conserva los documentos de karaoke y permite vincular audios existentes por contenido al restaurar. La papelera queda fuera del respaldo. La restauración conserva los ajustes preexistentes y añade las listas distintas con otro nombre si hay conflicto.
 
-## Descargas y conversiones en la Lenovo
+## Descargas y conversiones
 
 En **Biblioteca → Importar → Enlace de YouTube**, pega el enlace a un video público. BMS selecciona la mejor pista de audio disponible y la guarda en Descargadas. Puedes conservar el audio original o activar la conversión a MP3 de alta calidad. Para convertir una pista de la biblioteca, mantenla presionada y elige **Convertir formato…**. Puedes guardar MP3, M4A o WAV.
 
-Esta edición ARM64 incluye los ejecutables y bibliotecas para Android de youtubedl-android 0.19.0, yt-dlp 2026.11.23 y yt-dlp-ejs 0.8.0. Los prepara en el almacenamiento privado de la app la primera vez. La conversión de pistas locales funciona sin Internet. La descarga requiere acceso al video desde la red de la tablet.
+El port ARM de 32 bits incluye los ejecutables y bibliotecas para Android de youtubedl-android 0.19.0, yt-dlp 2026.11.23 y yt-dlp-ejs 0.8.0. Los prepara en el almacenamiento privado de la app la primera vez. La conversión de pistas locales funciona sin Internet. La descarga requiere acceso al video desde la red de la tablet.
 
 ## Mezclar partes y seguir acordes
 

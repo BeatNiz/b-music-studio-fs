@@ -225,7 +225,7 @@ final class Karaoke {
         stage.addView(timeline,new LinearLayout.LayoutParams(-1,ui.dp(48)));
         timeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onStartTrackingTouch(SeekBar b){scrubbing=true;}
-            public void onProgressChanged(SeekBar b,int n,boolean user){if(user)clock.setText(Studio.time(n));}
+            public void onProgressChanged(SeekBar b,int n,boolean user){if(user){clock.setText(Studio.time(n));if(!scrubbing){ui.e.seek(n);lastSecond=-1;}}}
             public void onStopTrackingTouch(SeekBar b){scrubbing=false;ui.e.seek(b.getProgress());lastSecond=-1;}
         });scrubbing=false;
         transport=new KaraokeTransport(this);stage.addView(transport);
@@ -279,7 +279,7 @@ final class Karaoke {
         Button backing=tile(mix,"Acompañamiento",R.drawable.ic_mix,this::accompaniment);backing.setContentDescription("Preparar acompañamiento");
         tile(mix,"Calibrar voz",R.drawable.ic_eq,()->ui.vocal.latency.show());
         lyricStyle=new LyricStyle(ui);lyricStyle.applyPreview(current,true);lyricStyle.applyPreview(next,false);
-        box.bind(session,current,next,backing,shortcuts,words,rehearsal,voices);panel=box;ui.desk.practiceContent(box);ui.tutorial.layoutChanged();reset();
+        box.bind(session,current,next,backing,shortcuts,words,rehearsal,voices);panel=box;ui.desk.practiceContent(box);ui.tutorial.layoutChanged();reset();transport.play.requestFocus();
     }
     private LinearLayout group(LinearLayout parent,String title,TextView summary){
         LinearLayout card=ui.desk.card(parent,ui.skin.surface,ui.skin.line,10);
