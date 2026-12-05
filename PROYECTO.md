@@ -1,6 +1,6 @@
 # B-Music Studio para Fire TV Stick
 
-El port parte de BMS 0.67, commit `b8d960acb2541008a5b87da3d7201e13145c3305`. La entrega es `entrega/B-Music Studio TV.apk`, versión **0.67-TV.7**. Usa el paquete `com.beatdocs.bmusic.firetv` y una firma propia. La biblioteca se puede traer desde la edición Android de BMS 0.67.
+El port parte de BMS 0.67, commit `b8d960acb2541008a5b87da3d7201e13145c3305`. La entrega es `entrega/B-Music Studio TV.apk`, versión **0.67-TV.8**. Usa el paquete `com.beatdocs.bmusic.firetv` y una firma propia. La biblioteca se puede traer desde la edición Android de BMS 0.67.
 
 El objetivo es el **Fire TV Stick 4K Max de 2.ª generación (AFTKRT)**, con Fire OS 8 sobre Android 11. El APK requiere API 30 o superior, apunta a API 36 y lleva bibliotecas `armeabi-v7a`. Los sistemas anteriores a API 30 y los equipos con Vega OS quedan fuera de esta entrega. [Ficha del modelo de Amazon](https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices)
 

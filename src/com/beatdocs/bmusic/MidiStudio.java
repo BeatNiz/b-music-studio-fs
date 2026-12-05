@@ -26,7 +26,7 @@ public final class MidiStudio extends Activity {
     String name="Mi canción",file="";int track,channel;boolean dirty;
     private int bg,card,ink,muted,accent,fieldFocusFill;
     private Skin skin;
-    private LinearLayout root;private TextView title,summary,feedback;private Button play,trackButton,voice,tempo;
+    private LinearLayout root;private TextView title,summary,feedback;private Button play,trackButton,voice,tempo,addNote;
     private LinearLayout noteRows;
     private String notice="";private File pending;
     private final ExecutorService io=Executors.newSingleThreadExecutor();
@@ -56,30 +56,69 @@ public final class MidiStudio extends Activity {
         restoreDraft();build();
     }
     private LinearLayout box(int direction){LinearLayout l=new LinearLayout(this);l.setOrientation(direction);return l;}
-    private GradientDrawable surface(int color,int border){
-        GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(12));if(border!=0)g.setStroke(dp(1),border);return g;
+    private android.graphics.drawable.StateListDrawable controlBackground(){
+        GradientDrawable focused=skin.shape(fieldFocusFill,0,10);
+        focused.setStroke(dp(3),accent);
+        android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_pressed},skin.shape(skin.pressed,accent,10));
+        states.addState(new int[]{android.R.attr.state_focused},focused);
+        states.addState(new int[0],skin.shape(skin.soft,skin.line,10));
+        return states;
     }
     private TextView label(LinearLayout p,String text,int size,int color,boolean bold){
         TextView v=new TextView(this);v.setText(text);v.setTextSize(size);v.setTextColor(color);if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         p.addView(v);return v;
     }
     private Button button(LinearLayout p,String text,Runnable action){
-        Button b=new Button(this);b.setAllCaps(false);b.setText(text);b.setTextColor(ink);b.setTextSize(15);b.setMinWidth(0);b.setMinimumWidth(0);
-        b.setMinHeight(dp(48));b.setPadding(dp(7),dp(4),dp(7),dp(4));b.setBackgroundTintList(null);b.setStateListAnimator(null);
-        android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
-        GradientDrawable focus=surface(card,accent);focus.setStroke(dp(3),accent);
-        states.addState(new int[]{android.R.attr.state_pressed},surface(bg,accent));
-        states.addState(new int[]{android.R.attr.state_focused},focus);
-        states.addState(new int[0],surface(bg,0));b.setBackground(states);
+        Button b=new Button(this);
+        skin.button(b,skin.soft,skin.line,skin.text,10);
+        b.setText(text);
+        b.setMinWidth(0);b.setMinimumWidth(0);
+        b.setBackgroundTintList(null);
+        b.setStateListAnimator(null);
+        b.setBackground(controlBackground());
+        b.setPadding(dp(7),dp(4),dp(7),dp(4));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(p.getOrientation()==0?0:-1,-2,p.getOrientation()==0?1:0);
         lp.setMargins(dp(2),dp(2),dp(2),dp(2));p.addView(b,lp);b.setOnClickListener(v->action.run());return b;
     }
     private LinearLayout row(LinearLayout parent){LinearLayout r=box(0);parent.addView(r);return r;}
-    private LinearLayout group(LinearLayout p,String heading,boolean side){
-        LinearLayout g=box(1);g.setPadding(dp(12),dp(10),dp(12),dp(10));g.setBackground(surface(card,0));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(side?0:-1,-2,side?1:0);lp.setMargins(dp(4),dp(4),dp(4),dp(4));p.addView(g,lp);
-        if(!heading.isEmpty())label(g,heading,18,accent,true);
-        return g;
+    private LinearLayout panel(LinearLayout parent,boolean side,float weight){
+        LinearLayout panel=box(1);
+        panel.setBackground(skin.shape(skin.surface,skin.line,16));
+        panel.setPadding(dp(2),dp(2),dp(2),dp(2));
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(side?0:-1,-2,side?weight:0);
+        layout.setMargins(dp(4),dp(4),dp(4),dp(4));
+        parent.addView(panel,layout);
+        return panel;
+    }
+    private LinearLayout panelHeading(LinearLayout panel,int icon){
+        LinearLayout header=row(panel);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setMinimumHeight(dp(62));
+        header.setPadding(dp(12),dp(6),dp(12),dp(6));
+        header.setBackground(skin.playerPanel());
+        ImageView mark=new ImageView(this);
+        mark.setImageResource(icon);
+        mark.setColorFilter(skin.accent);
+        mark.setBackground(skin.shape(skin.selected,0,10));
+        mark.setPadding(dp(8),dp(8),dp(8),dp(8));
+        header.addView(mark,new LinearLayout.LayoutParams(dp(36),dp(36)));
+        LinearLayout captions=box(1);
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(0,-2,1);
+        layout.leftMargin=dp(10);
+        header.addView(captions,layout);
+        return captions;
+    }
+    private LinearLayout panelBody(LinearLayout panel){
+        LinearLayout body=box(1);
+        body.setPadding(dp(9),dp(7),dp(9),dp(8));
+        panel.addView(body);
+        return body;
+    }
+    private void section(LinearLayout parent,String caption,int icon){
+        TextView heading=label(parent,caption,16,skin.accent,true);
+        heading.setPadding(dp(3),dp(7),dp(3),dp(4));
+        skin.icon(heading,icon);
     }
     private boolean wideEditor(){
         Configuration config=getResources().getConfiguration();
@@ -99,13 +138,18 @@ public final class MidiStudio extends Activity {
         ScrollView scroll=new ScrollView(this);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         boolean side=wideEditor();
         LinearLayout panels=box(side?0:1);panels.setBaselineAligned(false);scroll.addView(panels);
-        LinearLayout lib=group(panels,"Biblioteca MIDI",side);
-        if(side)((LinearLayout.LayoutParams)lib.getLayoutParams()).weight=.56f;
+        LinearLayout libraryPanel=panel(panels,side,.56f);
+        label(panelHeading(libraryPanel,R.drawable.ic_queue),"Biblioteca MIDI",21,skin.text,true);
+        LinearLayout lib=panelBody(libraryPanel);
         LinearLayout r=row(lib);button(r,"Nueva canción",()->discard(()->nameDialog("Nueva canción","Mi canción",s->{load(new MidiDocument(),"");name=s;change();})));
         button(r,"Abrir guardada",()->library(false));
         r=row(lib);button(r,"Importar MIDI",()->discard(()->pick()));button(r,"SongParts ↗",()->discard(()->launch(new Intent(this,SongpartsBrowser.class),CATALOG)));
         button(lib,"Papelera MIDI",()->library(true));
-        LinearLayout editor=group(panels,"",side);title=label(editor,"",24,ink,true);summary=label(editor,"",15,muted,false);
+        LinearLayout trackPanel=panel(panels,side,1f);
+        LinearLayout captions=panelHeading(trackPanel,R.drawable.ic_wave);
+        title=label(captions,"",21,skin.text,true);
+        summary=label(captions,"",15,skin.muted,false);
+        LinearLayout editor=panelBody(trackPanel);
         r=row(editor);trackButton=button(r,"Pista",this::chooseTrack);button(r,"Añadir pista",()->{
             if(song.tracks.size()>=128){say("Máximo 128 pistas.");return;}
             nameDialog("Nombre de la nueva pista","Pista "+(song.tracks.size()+1),s->{song.tracks.add(new ArrayList<>());track=song.tracks.size()-1;channel=track%16;song.nameTrack(track,s);change();});
@@ -113,10 +157,10 @@ public final class MidiStudio extends Activity {
         r=row(editor);voice=button(r,"Sonido",this::chooseSound);button(r,"Canal MIDI",this::chooseChannel);
         if(!side)r=row(editor);
         tempo=button(r,"Tempo",this::setTempo);button(r,"Probar sonido",this::audition);
-        label(editor,"Notas de la pista",18,accent,true);
+        section(editor,"Notas de la pista",R.drawable.ic_pitch);
         noteRows=box(1);editor.addView(noteRows);
-        r=row(editor);button(r,"Añadir nota",()->noteDialog(null));button(r,"Ver todas las notas",this::chooseNote);
-        label(lib,"Guardar y exportar",18,accent,true);
+        r=row(editor);addNote=button(r,"Añadir nota",()->noteDialog(null));button(r,"Ver todas las notas",this::chooseNote);
+        section(lib,"Guardar y exportar",R.drawable.ic_saved);
         r=row(lib);button(r,"Guardar copia",()->nameDialog("Guardar copia",name,s->save(s,false)));
         button(r,"Guardar cambios",()->{if(file.isEmpty()){nameDialog("Guardar canción",name,s->save(s,false));return;}
             confirm("Guardar cambios en «"+file+"»","Se actualizará esta copia de tu biblioteca.",()->save(file,true));});
@@ -130,6 +174,7 @@ public final class MidiStudio extends Activity {
         if(title==null)return;title.setText(name+(dirty?"  •":""));trackButton.setText(song.trackName(track));
         voice.setText(channel==9?"Percusión":GM[song.program(track,channel)]);tempo.setText(decimal(song.bpm())+" BPM");
         List<MidiDocument.Note> notes=song.notes(track);
+        int focusedRow=noteRows.indexOfChild(noteRows.getFocusedChild());
         noteRows.removeAllViews();
         int n=notes.size();
         if(n==0)label(noteRows,"La pista está vacía.",15,muted,false);
@@ -138,6 +183,10 @@ public final class MidiStudio extends Activity {
             String pulse=decimal(1+note.on.tick/(double)song.division);
             Button b=button(noteRows,noteName(note.on.a())+"    ·    Pulso "+pulse+"    ·    Canal "+((note.on.op&15)+1),()->noteDialog(note));
             b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setPadding(dp(12),0,dp(12),0);
+        }
+        if(focusedRow>=0){
+            View next=n==0?addNote:noteRows.getChildAt(Math.min(focusedRow,noteRows.getChildCount()-1));
+            next.requestFocus();
         }
         summary.setText("Pista "+(track+1)+" de "+song.tracks.size()+" · Canal "+(channel+1)+" · "+n+(n==1?" nota":" notas"));
         transport();
@@ -256,12 +305,7 @@ public final class MidiStudio extends Activity {
 
         FrameLayout field=new FrameLayout(this);
         field.setAddStatesFromChildren(true);
-        GradientDrawable focused=surface(fieldFocusFill,accent);
-        focused.setStroke(dp(3),accent);
-        android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
-        states.addState(new int[]{android.R.attr.state_focused},focused);
-        states.addState(new int[0],skin.shape(skin.soft,skin.line,10));
-        field.setBackground(states);
+        field.setBackground(controlBackground());
 
         GridLayout.LayoutParams cell=noteCell(labelRow+1,column,2);
         float scaledDensity=getResources().getDisplayMetrics().scaledDensity;
