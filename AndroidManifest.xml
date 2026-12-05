@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.beatdocs.bmusic.firetv" android:versionCode="77" android:versionName="0.68-TV.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.beatdocs.bmusic.firetv" android:versionCode="78" android:versionName="0.69-TV.1">
  <uses-feature android:name="android.software.leanback" android:required="false"/>
  <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
  <uses-feature android:name="android.hardware.faketouch" android:required="false"/>
@@ -19,7 +19,7 @@
  <service android:name="com.beatdocs.bmusic.AudioWork" android:foregroundServiceType="dataSync|mediaProcessing" android:exported="false"/>
  <service android:name="com.beatdocs.bmusic.PlayerService" android:foregroundServiceType="mediaPlayback" android:exported="false"/>
  <receiver android:name="com.beatdocs.bmusic.MediaKeys" android:exported="false"><intent-filter><action android:name="android.intent.action.MEDIA_BUTTON"/></intent-filter></receiver>
- <activity android:name="com.beatdocs.bmusic.AccountRoom" android:exported="false" android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize"/>
+ <activity android:name="com.beatdocs.bmusic.AccountRoom" android:enableOnBackInvokedCallback="false" android:exported="false" android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize"/>
  <activity android:screenOrientation="landscape" android:name="com.beatdocs.bmusic.MidiStudio" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"/>
  <activity android:screenOrientation="landscape" android:name="com.beatdocs.bmusic.SongpartsBrowser" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"/>
  <activity android:screenOrientation="landscape" android:name="com.beatdocs.bmusic.VideoStage" android:exported="false" android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize"/>
