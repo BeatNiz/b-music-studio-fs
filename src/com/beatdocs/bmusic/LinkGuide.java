@@ -29,7 +29,7 @@ final class LinkGuide {
         hint.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         return panel;
     }
-    private void exit(LinearLayout panel){room.button(panel,"Salir del tutorial",room::home);}
+    private void exit(LinearLayout panel){room.button(panel,"Salir del tutorial",room::closeGuide);}
 
     void start(){
         LinearLayout panel=page(NETWORK,"1 de 4 · Conectar a la red",
@@ -48,8 +48,12 @@ final class LinkGuide {
             ?"Crea la cuenta en un solo equipo. En el segundo, introduce la clave que muestra el primero."
             :"Este equipo se llama «"+account.device+"». Si el otro aún no tiene la cuenta, abre la clave aquí y escríbela allí en «Vincular a una cuenta».");
         if(account==null){
-            room.button(panel,"Crear la cuenta en este equipo",()->room.form(false));
-            room.button(panel,"Ya tengo la clave del primer equipo",()->room.form(true));
+            if(room.receiving()){
+                room.button(panel,"Vincular con la clave de mi tableta",()->room.form(true));
+            }else{
+                room.button(panel,"Crear la cuenta en este equipo",()->room.form(false));
+                room.button(panel,"Ya tengo la clave del primer equipo",()->room.form(true));
+            }
         }else{
             room.button(panel,"Ver la clave privada",room::showKey);
             room.button(panel,"Continuar a la comprobación",this::roles);
@@ -64,7 +68,7 @@ final class LinkGuide {
     void roles(){
         LinearLayout panel=page(ROLES,"3 de 4 · Encontrar el otro equipo",
             "En un equipo pulsa «Anunciar este equipo». En el otro pulsa «Buscar el primer equipo» y selecciona su nombre. Esta comprobación solo intercambia una confirmación.");
-        room.button(panel,"Anunciar este equipo",()->check(true));
+        if(!room.receiving())room.button(panel,"Anunciar este equipo",()->check(true));
         room.button(panel,"Buscar el primer equipo",()->check(false));
         room.button(panel,"Atrás",this::credentials);exit(panel);
     }
@@ -86,6 +90,11 @@ final class LinkGuide {
         LinearLayout panel=page(COMPLETE,"4 de 4 · Vinculación comprobada",
             "«"+name+"» respondió desde la misma cuenta. Para usar la biblioteca, el equipo que tiene las canciones será el emisor. En el otro, elige recibir.");
         room.text(panel,"Transferir guarda una copia en el receptor. Proyectar reproduce allí mientras los equipos siguen conectados.",15);
+        if(room.receiving()){
+            room.button(panel,"Recibir de mi tableta",()->{reset();room.search();});
+            room.button(panel,"Terminar tutorial",room::closeGuide);
+            return;
+        }
         room.button(panel,"Terminar tutorial",room::home);
         room.button(panel,"Usar este equipo como emisor",()->{reset();room.chooseMode();});
         room.button(panel,"Usar este equipo como receptor",()->{reset();room.search();});
@@ -94,7 +103,7 @@ final class LinkGuide {
         switch(step){
             case FORM: case ROLES: credentials();break;
             case ACCOUNT: start();break;
-            default: room.home();break;
+            default: room.closeGuide();break;
         }
     }
     void restore(int saved){

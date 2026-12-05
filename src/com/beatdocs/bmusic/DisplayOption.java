@@ -24,7 +24,7 @@ enum DisplayOption {
     DisplayOption(String section,String label,boolean standard){
         this.section=section;this.label=label;this.standard=standard;key="display.advanced."+name();
     }
-    boolean enabled(Studio ui){return ui.prefs.getBoolean(key,standard);}
+    boolean enabled(Studio ui){return ui.prefs.getBoolean(key,this!=LIGHTS && standard);}
 }
 
 enum DisplayScale {
@@ -36,5 +36,5 @@ enum DisplayScale {
     DisplayScale(String section,String label,String... choices){
         this.section=section;this.label=label;this.choices=choices;key="display.scale."+name();
     }
-    int read(Studio ui){return Math.max(0,Math.min(2,ui.prefs.getInt(key,1)));}
+    int read(Studio ui){return Math.max(0,Math.min(2,ui.prefs.getInt(key,this==NAMES?2:this==ARTWORK?0:1)));}
 }

@@ -113,14 +113,15 @@ final class MidiDocument {
     double bpm(){int us=500000;for(List<Event> tr:tracks)for(Event e:tr)if(e.tick==0&&e.isMeta(81))us=e.tempo();return 60000000.0/us;}
     void bpm(double bpm){int us=(int)Math.round(60000000/bpm);for(List<Event> tr:tracks)tr.removeIf(e->e.tick==0&&e.isMeta(81));
         tracks.get(0).add(0,new Event(0,255,81,new byte[]{(byte)(us>>16),(byte)(us>>8),(byte)us}));}
-    void note(int i,Note old,int tick,int duration,int pitch,int velocity,int ch){
+    Event note(int i,Note old,int tick,int duration,int pitch,int velocity,int ch){
         if(tick<0||duration<1||duration>MAX_TICK-tick||pitch<0||pitch>127||velocity<1||velocity>127||ch<0||ch>15)throw new IllegalArgumentException();
         if(old!=null)remove(i,old);
-        tracks.get(i).add(new Event(tick,144|ch,-1,new byte[]{(byte)pitch,(byte)velocity}));
+        Event on=new Event(tick,144|ch,-1,new byte[]{(byte)pitch,(byte)velocity});
+        tracks.get(i).add(on);
         List<Event> events=tracks.get(i);Event off=new Event(tick+duration,128|ch,-1,new byte[]{(byte)pitch,old==null?0:old.off.data[1]});
         // At a shared boundary, release this note before the next attack on the same key.
         int index=0;for(;index<events.size();index++){Event e=events.get(index);if(e.tick==off.tick&&e.op==(144|ch)&&e.a()==pitch&&e.b()>0)break;}
-        events.add(index,off);
+        events.add(index,off);return on;
     }
     void remove(int i,Note n){tracks.get(i).remove(n.on);tracks.get(i).remove(n.off);}
 }

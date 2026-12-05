@@ -23,7 +23,8 @@ final class StudioDialog extends Dialog {
         private String title, message;
         private View content;
         private java.util.List<String> items;
-        private boolean choices;
+        private boolean choices,keepItemsOpen;
+        Builder keepItemsOpen(){keepItemsOpen=true;return this;}
         private int checked;
         private OnClickListener select;
         private String positive, negative, neutral;
@@ -53,6 +54,9 @@ final class StudioDialog extends Dialog {
     private TextView message;
     java.util.function.BooleanSupplier guard;
     private ListView menuList;
+    void refreshRows(){((BaseAdapter)menuList.getAdapter()).notifyDataSetChanged();}
+    int selectedOffset(){View row=menuList.getSelectedView();return row==null?0:row.getTop();}
+    int selectedIndex(){return menuList.getSelectedItemPosition();}
     int firstRow,rowOffset;
     StudioDialog scrollToRow(int index,int offset){
         if(menuList!=null)menuList.setSelectionFromTop(index,offset);return this;
@@ -207,7 +211,7 @@ final class StudioDialog extends Dialog {
         list.setOnItemClickListener((parent,v,i,id)->{
             firstRow=list.getFirstVisiblePosition();rowOffset=list.getChildCount()==0?0:list.getChildAt(0).getTop();
             i-=list.getHeaderViewsCount();if(i<0)return;
-            if(spec.choices)spec.checked=i;else dismiss();
+            if(spec.choices)spec.checked=i;else if(!spec.keepItemsOpen)dismiss();
             spec.select.onClick(this,i);
         });
         return list;

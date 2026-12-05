@@ -75,6 +75,14 @@ final class Skin {
         d.addState(new int[]{android.R.attr.state_focused},focus);
         d.addState(new int[0],shape(fill,stroke,radius));return d;
     }
+    StateListDrawable fieldBackground(){
+        StateListDrawable states=new StateListDrawable();
+        GradientDrawable focus=shape(dark?0xff60451b:0xfff5ca75,0,10);
+        focus.setStroke(dp(3),accent);
+        states.addState(new int[]{android.R.attr.state_pressed},shape(pressed,accent,10));
+        states.addState(new int[]{android.R.attr.state_focused},focus);
+        states.addState(new int[0],shape(soft,line,10));return states;
+    }
     void button(Button b,int fill,int stroke,int text,int radius){
         int pressed=(fill==HERO_2||fill==INK)?0xff504a41:fill==GOLD?0xffe6ac42:this.pressed;
         b.setSoundEffectsEnabled(sounds.getAsBoolean());

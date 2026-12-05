@@ -4,6 +4,8 @@ import android.app.*;
 import android.content.*;
 import android.graphics.Typeface;
 import android.os.*;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
 import android.text.InputType;
 import android.view.*;
 import android.widget.*;
@@ -15,6 +17,11 @@ public final class AccountRoom extends Activity implements AccountSession.Events
     static void openGuide(Studio ui){ui.startActivityForResult(new Intent(ui,AccountRoom.class).putExtra("linkGuide",true),REQUEST);}
     private final LinkGuide guide=new LinkGuide(this);
     static void open(Studio ui){ui.startActivityForResult(new Intent(ui,AccountRoom.class),REQUEST);}
+    static void receive(Studio ui){
+        ui.startActivityForResult(new Intent(ui,AccountRoom.class).putExtra("receive",true),REQUEST);
+    }
+    private Skin skin;
+    private MediaSession media;
     private LocalAccount account;private AccountDiscovery discovery;private AccountSession session;
     private RoomPlayback player;private LinearLayout root,body,peers;private TextView notice,title,clock;
     private ListView library;private Button toggle,expand,collapse,filter;private boolean bigVideo;private SeekBar scrub;private SurfaceView video;
@@ -24,9 +31,11 @@ public final class AccountRoom extends Activity implements AccountSession.Events
     @Override public void onCreate(Bundle saved){
         dark=getSharedPreferences("practice",0).getBoolean(StudioSettings.DARK,false);
         setTheme(dark?R.style.StudioNight:R.style.StudioTheme);super.onCreate(saved);
+        skin=new Skin(this,dark,()->getSharedPreferences("practice",0).getBoolean("interaction.nativeSounds",true));
         try{account=LocalAccount.load(this);}catch(Exception e){Toast.makeText(this,"Vuelve a vincular tu cuenta local.",Toast.LENGTH_LONG).show();}
         if(saved!=null)guide.restore(saved.getInt("linkGuideStep"));
         else if(getIntent().getBooleanExtra("linkGuide",false))guide.start();
+        else if(receiving()){if(account==null)guide.start();else search();}
         else home();
     }
     @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);state.putInt("linkGuideStep",guide.step);}
@@ -35,7 +44,13 @@ public final class AccountRoom extends Activity implements AccountSession.Events
         label.setPadding(0,dp(3),0,dp(3));parent.addView(label);return label;
     }
     Button button(LinearLayout parent,String name,Runnable action){
-        Button b=new Button(this);b.setAllCaps(false);b.setText(name);b.setOnClickListener(v->action.run());parent.addView(b,new LinearLayout.LayoutParams(parent.getOrientation()==1?-1:-2,-2));return b;
+        Button b=new Button(skin.context);
+        skin.button(b,skin.soft,skin.line,skin.text,10);
+        b.setBackground(skin.fieldBackground());
+        b.setTextSize(17);b.setText(name);b.setOnClickListener(v->action.run());
+        LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(parent.getOrientation()==1?-1:-2,-2);
+        space.setMargins(0,dp(2),dp(4),dp(2));
+        parent.addView(b,space);return b;
     }
     void page(String heading,boolean scroll){
         root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(18),dp(10),dp(18),dp(10));root.setBackgroundColor(dark?0xff201e1b:0xfffaf5ed);
@@ -43,19 +58,27 @@ public final class AccountRoom extends Activity implements AccountSession.Events
         if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,w)->{android.graphics.Insets i=w.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(dp(18)+i.left,dp(10)+i.top,dp(18)+i.right,dp(10)+i.bottom);return w;});
         text(root,heading,23).setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         body=new LinearLayout(this);body.setOrientation(1);
-        if(scroll){ScrollView box=new ScrollView(this);box.addView(body);root.addView(box,new LinearLayout.LayoutParams(-1,0,1));}else root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        if(scroll){ScrollView box=new ScrollView(this);box.setFocusable(false);box.addView(body);root.addView(box,new LinearLayout.LayoutParams(-1,0,1));}else root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout pageBody=body;
+        pageBody.post(()->{
+            if(pageBody!=body||pageBody.hasFocus())return;
+            for(View control:pageBody.getFocusables(View.FOCUS_FORWARD))
+                if(control instanceof Button||control instanceof EditText){control.requestFocus();break;}
+        });
     }
     LinearLayout content(){return body;}
     LocalAccount identity(){return account;}
+    boolean receiving(){return getIntent().getBooleanExtra("receive",false);}
+    void closeGuide(){if(receiving())finish();else home();}
     void home(){
         guide.reset();
         inRoom=false;page("Cuenta y dispositivos",true);
         if(account==null){
             text(body,"Crea una cuenta en tu primer equipo. En los demás, usa su clave para que BMS pueda encontrarlos en la red local.",16);
-            button(body,"Crear cuenta local",()->form(false));button(body,"Vincular a una cuenta",()->form(true));
+            button(body,"Vincular a una cuenta",()->form(true));button(body,"Crear cuenta local",()->form(false));
         }else{
             text(body,account.name+"  ·  "+account.device,17);
-            button(body,"Usar como emisor",this::chooseMode);button(body,"Usar como receptor",this::search);
+            button(body,"Usar como receptor",this::search);button(body,"Usar como emisor",this::chooseMode);
             button(body,"Ver clave para vincular otro equipo",this::showKey);
             button(body,"Desvincular este equipo",()->new AlertDialog.Builder(this).setTitle("Desvincular este equipo").setMessage("Podrás vincularlo de nuevo con la clave de la cuenta. Tu biblioteca se conserva.")
                 .setNegativeButton("Cancelar",null).setPositiveButton("Desvincular",(d,i)->{LocalAccount.forget(this);account=null;home();}).show());
@@ -63,7 +86,7 @@ public final class AccountRoom extends Activity implements AccountSession.Events
         button(body,"Tutorial de vinculación",guide::start);
         button(body,"Volver a BMS",this::finish);
     }
-    private EditText input(String hint,String value){EditText field=new EditText(this);field.setSingleLine();field.setHint(hint);field.setText(value);body.addView(field);return field;}
+    private EditText input(String hint,String value){EditText field=new EditText(this);field.setSingleLine();field.setBackground(skin.fieldBackground());field.setPadding(dp(12),dp(8),dp(12),dp(8));field.setTextColor(skin.text);field.setHint(hint);field.setText(value);body.addView(field);return field;}
     void form(boolean join){
         page(join?"Vincular equipo":"Crear cuenta local",true);
         if(guide.active())guide.formHint(join);
@@ -98,15 +121,19 @@ public final class AccountRoom extends Activity implements AccountSession.Events
         waiting(guide.active()?"Tutorial · comprobar la vinculación":"Este equipo es el emisor",guide.active()?"Preparando la comprobación…":"Preparando la biblioteca…");session=new AccountSession(this,account,mode,true,this);session.host();
     }
     void search(){
-        waiting(guide.active()?"Tutorial · buscar el primer equipo":"Este equipo es el receptor",guide.active()?"En la guía del otro equipo, pulsa «Anunciar este equipo». Aquí aparecerá su nombre.":"Buscando emisores de tu cuenta. En el otro equipo, selecciona «Usar como emisor».");
+        waiting(guide.active()?"Tutorial · buscar el primer equipo":"Esperando a tu tableta",guide.active()?"En la guía del otro equipo, pulsa «Anunciar este equipo». Aquí aparecerá su nombre.":"En la tableta, abre «Usar como emisor» y elige qué compartir. Los dos equipos deben estar en la misma red.");
         try{AccountDiscovery.NetworkRoute.get(this,null);discovery=new AccountDiscovery(this,account,this);discovery.discover(guide.active());}catch(Exception e){failed(e.getMessage());}
     }
     public void peers(List<AccountDiscovery.Peer> list){
-        if(session!=null||!inRoom)return;peers.removeAllViews();
+        if(session!=null||!inRoom)return;
+        View focused=peers.getFocusedChild();
+        Object selected=focused==null?null:focused.getTag();
+        peers.removeAllViews();
         for(AccountDiscovery.Peer p:list)button(peers,p.name+"  ·  "+("check".equals(p.mode)?"Comprobar vinculación":"copy".equals(p.mode)?"Importar biblioteca":"Ver proyección"),()->{
             discovery.close();discovery=null;peers.removeAllViews();notice.setText("Conectando con "+p.name+"…");
             session=new AccountSession(this,account,p.mode,false,this);session.join(p);
-        });
+        }).setTag(p.session);
+        if(selected!=null){View same=peers.findViewWithTag(selected);if(same!=null)same.requestFocus();}
     }
     public void verified(AccountSession s,String device){
         if(s!=session||!guide.active())return;
@@ -137,10 +164,46 @@ public final class AccountRoom extends Activity implements AccountSession.Events
         if(s!=session)return;tracks=songs;lists=playlists;current=-1;position=0;duration=0;playing=false;lastError="";group="";bigVideo=false;
         if(Playback.shared!=null&&Playback.shared.engine.playing)Playback.shared.engine.pause();
         if(!s.sender)player=new RoomPlayback(this,s,tracks.length(),m->runOnUiThread(()->{if(s==session)state(m);}));
+        media=new MediaSession(this,"BMS proyección");
+        media.setCallback(new MediaSession.Callback(){
+            @Override public void onPlay(){playProjected();}
+            @Override public void onPause(){command("pause",0);}
+            @Override public void onSkipToPrevious(){skip(-1);}
+            @Override public void onSkipToNext(){skip(1);}
+        });
+        publishPlayback();
+        media.setActive(true);
         screen();
     }
+    private void publishPlayback(){
+        if(media==null)return;
+        media.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PAUSE|
+            PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_SKIP_TO_PREVIOUS|PlaybackState.ACTION_SKIP_TO_NEXT)
+            .setState(playing?PlaybackState.STATE_PLAYING:PlaybackState.STATE_PAUSED,position,playing?1f:0f).build());
+    }
+    private void playProjected(){
+        if(tracks==null)return;
+        if(current<0)skip(1);else if(!lastError.isEmpty())select(current);else command("play",0);
+    }
+    private void toggleProjected(){if(playing)command("pause",0);else playProjected();}
+    @Override public boolean dispatchKeyEvent(KeyEvent event){
+        if(tracks!=null){
+            Runnable action;
+            switch(event.getKeyCode()){
+                case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: action=this::toggleProjected;break;
+                case KeyEvent.KEYCODE_MEDIA_PLAY: action=this::playProjected;break;
+                case KeyEvent.KEYCODE_MEDIA_PAUSE: action=()->command("pause",0);break;
+                case KeyEvent.KEYCODE_MEDIA_NEXT: action=()->skip(1);break;
+                case KeyEvent.KEYCODE_MEDIA_PREVIOUS: action=()->skip(-1);break;
+                default:return super.dispatchKeyEvent(event);
+            }
+            if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)action.run();
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
     private void screen(){
-        page(session.sender?"Control de la proyección":"Biblioteca proyectada",false);video=null;expand=null;
+        page(session.sender?"Control de la proyección":"Biblioteca proyectada · El sonido sale por este televisor",false);video=null;expand=null;
         title=text(body,song(current),18);title.setSingleLine();title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         if(!session.sender){
             video=new SurfaceView(this);video.setVisibility(View.GONE);body.addView(video,new LinearLayout.LayoutParams(-1,0,1));
@@ -157,7 +220,7 @@ public final class AccountRoom extends Activity implements AccountSession.Events
             public void onStopTrackingTouch(SeekBar v){dragging=false;command("seek",v.getProgress());}
         });
         LinearLayout row=new LinearLayout(this);body.addView(row);
-        button(row,"Anterior",()->skip(-1));toggle=button(row,"Reproducir",()->{if(current<0)skip(1);else if(!lastError.isEmpty())select(current);else command(playing?"pause":"play",0);});button(row,"Siguiente",()->skip(1));
+        button(row,"Anterior",()->skip(-1));toggle=button(row,"Reproducir",this::toggleProjected);button(row,"Siguiente",()->skip(1));
         if(!session.sender)expand=button(row,"Ampliar video",()->{setExpanded(true);});
         filter=button(body,group.isEmpty()?"Todas las pistas":group,()->{
             ArrayList<String> names=new ArrayList<>();lists.keys().forEachRemaining(names::add);Collections.sort(names,String.CASE_INSENSITIVE_ORDER);names.add(0,"Todas las pistas");
@@ -199,19 +262,26 @@ public final class AccountRoom extends Activity implements AccountSession.Events
     private void state(JSONObject msg){
         if(tracks==null)return;int id=msg.optInt("value",-1);if(id!=current||msg.optBoolean("ready"))lastError="";
         current=id;playing=msg.optBoolean("playing");duration=Math.max(0,msg.optInt("duration"));position=Math.max(0,msg.optInt("position"));
-        if(msg.has("error"))lastError=msg.optString("error");paint();
+        if(msg.has("error"))lastError=msg.optString("error");publishPlayback();paint();
     }
     public void message(AccountSession s,JSONObject msg){
         if(s!=session)return;String op=msg.optString("op");int v=msg.optInt("value");
         if(s.sender){if("state".equals(op))state(msg);}else if(player!=null&&Arrays.asList("select","pause","play","seek").contains(op))player.command(op,v);
     }
     public void result(AccountSession s,String text){if(s==session)done(text);}
-    private void done(String text){if(guide.active()){stopRoom();guide.retry(text);return;}leave();if(!isFinishing()&&!isDestroyed())new AlertDialog.Builder(this).setTitle("Cuenta y dispositivos").setMessage(text).setPositiveButton("Listo",null).show();}
+    private void done(String text){if(guide.active()){stopRoom();guide.retry(text);return;}stopRoom();home();if(!isFinishing()&&!isDestroyed())skin.dialog().setTitle("Cuenta y dispositivos").setMessage(text).setPositiveButton("Listo",(d,i)->{if(receiving())finish();}).show();}
     private void stopRoom(){
+        bigVideo=false;if(media!=null){media.release();media=null;}
         if(discovery!=null){discovery.close();discovery=null;}if(session!=null){session.close();session=null;}
         if(player!=null){player.close();player=null;}tracks=null;inRoom=false;dragging=false;getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
-    private void leave(){stopRoom();if(guide.active())guide.roles();else home();}
-    @Override public void onBackPressed(){if(inRoom){leave();return;}if(guide.active()){guide.back();return;}super.onBackPressed();}
+    private void leave(){stopRoom();if(guide.active())guide.roles();else closeGuide();}
+    @Override public void onBackPressed(){if(bigVideo){setExpanded(false);return;}
+        if(tracks!=null){
+            skin.dialog().setTitle("¿Finalizar la proyección?").setNegativeButton("Seguir aquí",null)
+                .setPositiveButton("Finalizar",(d,i)->leave()).show();
+            return;
+        }
+        if(inRoom){leave();return;}if(guide.active()){guide.back();return;}super.onBackPressed();}
     @Override protected void onDestroy(){guide.reset();stopRoom();super.onDestroy();}
 }

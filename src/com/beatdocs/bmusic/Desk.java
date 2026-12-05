@@ -24,7 +24,7 @@ final class Desk {
     int page;
 
     int playerY,viewportHeight;
-    LinearLayout playerShortcuts;
+    boolean toolbarIcons;
     final ImageView sleeve;
     final Button all,tabLibrary,tabPlayer,pointA,pointB,options;
     final TextView playerLabel,empty,scope,loopHelp;
@@ -35,7 +35,7 @@ final class Desk {
     boolean showPlayer;
 
     final TextView libraryTitle;
-    Button lists,mix,voice,preferences,search,explore,importSong;
+    Button lists,mix,voice,preferences,search,explore;
 
     Desk(Studio ui){
         this.ui=ui;skin=ui.skin;
@@ -50,7 +50,11 @@ final class Desk {
         lists=action(toolbar,"Listas",R.drawable.ic_queue,()->ui.queue.show());
         mix=action(toolbar,"Mezclador",R.drawable.ic_mix,()->{if(!ui.mixer.busy)ui.mixer.show();});
         preferences=action(toolbar,"Ajustes",R.drawable.ic_settings,()->ui.settings.show());
-        for(Button tool:new Button[]{lists,mix,preferences})skin.button(tool,0,0,skin.muted,10);
+        for(Button tool:new Button[]{lists,mix,preferences}){
+            String label=tool.getText().toString();
+            skin.button(tool,0,0,skin.muted,10);
+            tool.setOnFocusChangeListener((v,focused)->tool.setText(!toolbarIcons||focused?label:""));
+        }
         headerMenu=ui.button(header,"⋮",this::mainMenu);headerMenu.setContentDescription("Más herramientas");headerMenu.setTooltipText("Más herramientas");
         headerMenu.setPadding(0,0,0,0);headerMenu.setTextSize(24);headerMenu.setLayoutParams(lp(48,48));
         divider(root);
@@ -65,7 +69,7 @@ final class Desk {
         body=ui.box(0);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         library=ui.box(1);library.setBackgroundDrawable(skin.shape(skin.surface,skin.line,14));ui.pad(library,14);
         LinearLayout libTitle=row(library);libraryTitle=heading("Biblioteca",20);libTitle.addView(libraryTitle,weight());
-        importSong=ui.button(libTitle,"Red local",()->LibraryTransfer.menu(ui));
+        ui.button(libTitle,"Recibir de mi tableta",()->AccountRoom.receive(ui));
         explore=ui.button(libTitle,"⋮",this::libraryMenu);
         explore.setContentDescription("Opciones de biblioteca");explore.setTooltipText("Opciones de biblioteca");
         explore.setTextSize(24);explore.setPadding(0,0,0,0);
@@ -101,19 +105,9 @@ final class Desk {
                 return child.getMeasuredHeight()+p.topMargin+p.bottomMargin;
             }
             @Override protected void onMeasure(int w,int h){
-                if(playerShortcuts!=null){
-                    if(pageMode && page!=2){
-                        boolean fits=naturalHeight(playerTabs,w)+naturalHeight(heroCard,w)+naturalHeight(controls,w)<=viewportHeight;
-                        if(fits!=combinedPractice){combinedPractice=fits;selectPage(page);}
-                    }
-                    int natural=0;
-                    for(int i=0;i<getChildCount();i++){
-                        View child=getChildAt(i);
-                        if(child==playerShortcuts || child.getVisibility()!=GONE){
-                            natural+=naturalHeight(child,w);
-                        }
-                    }
-                    playerShortcuts.setVisibility(wide() || natural<=viewportHeight?VISIBLE:GONE);
+                if(pageMode && page!=2 && controls!=null){
+                    boolean fits=naturalHeight(playerTabs,w)+naturalHeight(heroCard,w)+naturalHeight(controls,w)<=viewportHeight;
+                    if(fits!=combinedPractice){combinedPractice=fits;selectPage(page);}
                 }
                 super.onMeasure(w,h);
             }
@@ -183,14 +177,6 @@ final class Desk {
             if(ui.e.countBeforeLoop)ui.tutorial.done(Lesson.COUNT_IN);
         });
         fragments=ui.button(loopTools,"Mis fragmentos",()->{if(ui.valid())ui.practice.fragments.show();});
-        playerShortcuts=row(desk);top(playerShortcuts,6);
-        Button sections=ui.button(playerShortcuts,"Secciones y letras",()->{if(ui.valid())ui.practice.marks();});
-        Button wave=ui.button(playerShortcuts,"Forma de onda",()->{if(ui.valid())ui.practice.waveform();});
-        skin.actionIconWhenWide(sections,R.drawable.ic_queue);
-        skin.actionIconWhenWide(wave,R.drawable.ic_wave);
-        sections.setLayoutParams(weight());LinearLayout.LayoutParams waveSpace=weight();waveSpace.leftMargin=d(6);wave.setLayoutParams(waveSpace);
-
-
         controls.setGravity(Gravity.CENTER_VERTICAL);
         layout();update();applyAppearance();tabLibrary.requestFocus();
     }
@@ -273,6 +259,7 @@ final class Desk {
     private void libraryMenu(){
         PopupMenu menu=new PopupMenu(skin.context,explore);
         menu.getMenu().add(0,4,0,"Importar / exportar archivos");
+        menu.getMenu().add(0,5,1,"Red local");
         menu.getMenu().add(0,1,1,"Explorar colección");
         menu.getMenu().add(0,2,1,"Gestión de biblioteca");
         menu.getMenu().add(0,3,2,"Papelera").setIcon(R.drawable.ic_trash);
@@ -280,6 +267,7 @@ final class Desk {
         menu.setOnMenuItemClickListener(item->{
             switch(item.getItemId()){
                 case 4: ui.files.pick();break;
+                case 5: LibraryTransfer.menu(ui);break;
                 case 1: ui.browser.show();break;
                 case 2: ui.browser.manage();break;
                 case 3: ui.browser.tools.trash();break;
@@ -389,9 +377,9 @@ final class Desk {
         body.addView(library,wide?lp(libraryWidth,-1):lp(-1,-1));
         LinearLayout.LayoutParams right=wide?new LinearLayout.LayoutParams(0,-1,1):lp(-1,-1);
         if(wide)right.leftMargin=d(18);body.addView(scroll,right);
-        boolean icons=compact||(singleHeader&&!fullHeader)||DisplayOption.ICONS.enabled(ui);
-        lists.setText(icons?"":"Listas");mix.setText(icons?"":"Mezclador");
-        preferences.setText(icons?"":"Ajustes");preferences.setContentDescription("Ajustes");
+        toolbarIcons=compact||(singleHeader&&!fullHeader)||DisplayOption.ICONS.enabled(ui);
+        lists.setText(toolbarIcons&&!lists.hasFocus()?"":"Listas");mix.setText(toolbarIcons&&!mix.hasFocus()?"":"Mezclador");
+        preferences.setText(toolbarIcons&&!preferences.hasFocus()?"":"Ajustes");preferences.setContentDescription("Ajustes");
         lists.setContentDescription("Listas y reproducción");mix.setContentDescription("Mezclador");
         header.setPadding(d(compact?6:16),d(4),d(compact?6:16),d(4));nav.setPadding(d(8),0,d(8),0);
         settings.setOrientation(stack?1:0);
@@ -399,7 +387,7 @@ final class Desk {
         LinearLayout.LayoutParams p=stack?lp(-1,-2):new LinearLayout.LayoutParams(0,-1,1.4f);
         if(stack)p.topMargin=d(8);else p.leftMargin=d(10);pitchCard.setLayoutParams(p);
         int artSize=(shortWindow?40:compact?54:Math.min(200,Math.min(innerWidth/4,Math.max(64,(height-530)/3))))+(DisplayScale.ARTWORK.read(ui)-1)*(compact?12:24);
-        sleeve.setLayoutParams(lp(artSize,artSize));ui.title.setTextSize(compact?21:28);
+        sleeve.setLayoutParams(lp(artSize,artSize));ui.title.setTextSize((compact?21:28)+(DisplayScale.NAMES.read(ui)-1)*3);
         ui.eqButton.setText(shortWindow?"":"Ecualizador");ui.eqButton.setContentDescription("Ecualizador");
         int loopWidth=splitPractice?innerWidth-toolsWidth-16:innerWidth;
         boolean narrowMarks=loopWidth<Math.round(310*fontScale);

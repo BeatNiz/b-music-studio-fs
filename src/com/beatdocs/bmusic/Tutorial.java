@@ -37,7 +37,7 @@ final class Tutorial {
         if(active || welcome!=null || ui.e.playing || ui.prefs.getBoolean(INVITED,false) ||
                 !Intent.ACTION_MAIN.equals(intent.getAction()))return;
         welcome=ui.skin.dialog().setTitle("Bienvenido a B-Music Studio")
-            .setMessage("Empieza con una canción de muestra. Usa las flechas del mando para mover el foco, el botón central para elegir y Atrás para volver. En Biblioteca → Red local puedes recibir las pistas de otro equipo con BMS.")
+            .setMessage("Empieza con una canción de muestra. Usa las flechas del mando para mover el foco, el botón central para elegir y Atrás para volver. En Biblioteca, elige «Recibir de mi tableta» para conectar con otro equipo con BMS.")
             .setNeutralButton("Elegir un tema",(d,i)->{ui.prefs.edit().putBoolean(INVITED,true).apply();topics();})
             .setNegativeButton("Ahora no",(d,i)->ui.prefs.edit().putBoolean(INVITED,true).apply())
             .setPositiveButton("Empezar",(d,i)->start(Lesson.DEMO)).create();
@@ -174,7 +174,7 @@ final class Tutorial {
             case BEAT:return d.metronome;
             case MARKS:case WAVE:case OPTIONS:return d.options;
             case EQ:case EQ_PROFILE:return ui.eqButton;
-            case IMPORT:return d.importSong;
+            case IMPORT:return d.explore;
             case EXPORT:case EXPORT_AB:return d.options;
             case MIX:return d.mix;
             case VOICE:return d.voice;
