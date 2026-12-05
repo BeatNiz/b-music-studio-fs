@@ -1,6 +1,6 @@
 # B-Music Studio para Fire TV Stick
 
-El port parte de BMS 0.67, commit `b8d960acb2541008a5b87da3d7201e13145c3305`. La entrega es `entrega/B-Music Studio TV.apk`, versión **0.67-TV.5**. Usa el paquete `com.beatdocs.bmusic.firetv` y una firma propia. La biblioteca se puede traer desde la edición Android de BMS 0.67.
+El port parte de BMS 0.67, commit `b8d960acb2541008a5b87da3d7201e13145c3305`. La entrega es `entrega/B-Music Studio TV.apk`, versión **0.67-TV.6**. Usa el paquete `com.beatdocs.bmusic.firetv` y una firma propia. La biblioteca se puede traer desde la edición Android de BMS 0.67.
 
 El objetivo es el **Fire TV Stick 4K Max de 2.ª generación (AFTKRT)**, con Fire OS 8 sobre Android 11. El APK requiere API 30 o superior, apunta a API 36 y lleva bibliotecas `armeabi-v7a`. Los sistemas anteriores a API 30 y los equipos con Vega OS quedan fuera de esta entrega. [Ficha del modelo de Amazon](https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices)
 
@@ -9,7 +9,7 @@ El objetivo es el **Fire TV Stick 4K Max de 2.ª generación (AFTKRT)**, con Fir
 - **Biblioteca** muestra la colección junto al reproductor cuando hay ancho suficiente. Usa las flechas y el botón central para elegir una pista. **Red local** permite enviar o recibir una biblioteca. Para recibir desde la Lenovo, elige **Enviar por Wi-Fi** en ella y escribe en el televisor la dirección con puerto y el código de ocho dígitos. Ambos equipos deben estar en la misma red local de confianza. Los archivos también se pueden abrir desde **Opciones de biblioteca → Importar / exportar archivos** cuando el sistema tenga un selector de documentos.
 - **Reproductor** amplía la pista y muestra las herramientas de práctica y tramo A–B en columnas cuando caben. El foco pasa al botón de reproducción. Las teclas multimedia permiten pausar y saltar diez segundos. Con la barra de posición enfocada, izquierda y derecha desplazan el audio.
 - **Karaoke** abre el ensayo. Reproducir abre el escenario y las teclas de pista anterior o siguiente permiten ir a una frase con tiempo. Atrás vuelve al ensayo y una segunda pulsación vuelve al reproductor.
-- **Estudio MIDI** muestra la biblioteca a la izquierda y la pista a la derecha cuando caben ambas. Las primeras tres notas se pueden editar directamente. **Ver todas las notas** abre la lista completa y **Añadir nota** permite definir la altura, el inicio, la duración y la intensidad. Al abrir el formulario, el campo de altura queda resaltado y el botón central abre la lista de notas.
+- **Estudio MIDI** muestra la biblioteca a la izquierda y la pista a la derecha cuando caben ambas. Las primeras tres notas se pueden editar directamente. **Ver todas las notas** abre la lista completa y **Añadir nota** permite definir la altura, el inicio, la duración y la intensidad. Al abrir el formulario, el campo de altura queda resaltado y el botón central abre la lista de notas. Al moverte entre los cuatro campos, el fondo dorado y el contorno siguen al campo activo.
 
 ## Compilar y verificar en PC
 
