@@ -19,7 +19,7 @@ final class Desk {
 
     final LinearLayout playerTabs,heroCard;
     final Button[] sectionButtons=new Button[3];
-    final Button headerMenu;
+    final Button headerMenu,resumeRehearsal;
     boolean pageMode,combinedPractice;
     int page;
 
@@ -34,7 +34,22 @@ final class Desk {
     final Songs adapter=new Songs();
     boolean showPlayer;
 
-    final TextView libraryTitle;
+    final TextView libraryTitle,trackHint;
+    static final String GESTURE="library.trackGesture";
+    boolean hintPending;
+    void importedAudio(){
+        if(ui.prefs.getInt(GESTURE,0)!=0)return;
+        ui.prefs.edit().putInt(GESTURE,1).apply();
+        hintPending=true;
+    }
+    void offerTrackHint(){
+        if(!hintPending || !ui.hasWindowFocus() || !ui.popups.isEmpty() || !ui.list.isShown() || ui.list.getChildCount()==0)return;
+        hintPending=false;
+        ui.prefs.edit().putInt(GESTURE,2).apply();
+        trackHint.setVisibility(View.VISIBLE);
+        trackHint.announceForAccessibility(trackHint.getText());
+        trackHint.postDelayed(()->trackHint.setVisibility(View.GONE),10000);
+    }
     Button lists,mix,voice,preferences,search,explore;
 
     Desk(Studio ui){
@@ -66,6 +81,8 @@ final class Desk {
             else ui.karaoke.openStage(ui.e.track==null?Track.demo():ui.e.track);
         });
         midi=ui.button(nav,"MIDI",()->{ui.e.pause();ui.startActivity(new android.content.Intent(ui,MidiStudio.class));});
+        resumeRehearsal=ui.button(root,"Continuar ensayo",ui::resumeLast);
+        resumeRehearsal.setVisibility(View.GONE);
         body=ui.box(0);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         library=ui.box(1);library.setBackgroundDrawable(skin.shape(skin.surface,skin.line,14));ui.pad(library,14);
         LinearLayout libTitle=row(library);libraryTitle=heading("Biblioteca",20);libTitle.addView(libraryTitle,weight());
@@ -83,12 +100,17 @@ final class Desk {
         filterSummary=row(library);scope=ui.label("",15,skin.accent);ellipsis(scope,2);
         filterSummary.addView(scope,weight());ui.button(filterSummary,"Quitar filtro",()->ui.browser.clearFilter());
         ui.status.setPadding(d(4),d(6),d(4),0);library.addView(ui.status);
+        hintPending=ui.prefs.getInt(GESTURE,0)==1;
+        trackHint=ui.label("Mantén pulsado el botón central sobre una pista para recortarla, exportarla o moverla a la papelera.",15,skin.text);
+        library.addView(trackHint);trackHint.setVisibility(View.GONE);
         ui.list=new ListView(skin.context);ui.list.setCacheColorHint(0);ui.list.setDivider(new ColorDrawable(skin.line));ui.list.setDividerHeight(d(1));
         ui.list.setSelector(skin.states(0,0,skin.pressed,8));ui.list.setDrawSelectorOnTop(true);
         LinearLayout.LayoutParams libraryList=new LinearLayout.LayoutParams(-1,0,1);libraryList.topMargin=d(4);library.addView(ui.list,libraryList);
         empty=ui.label("",16,skin.muted);empty.setGravity(Gravity.CENTER);empty.setPadding(d(12),d(24),d(12),d(12));
         library.addView(empty);ui.list.setEmptyView(empty);ui.list.setAdapter(adapter);
         ui.list.setOnItemLongClickListener((parent,view,position,id)->{
+            hintPending=false;trackHint.setVisibility(View.GONE);
+            ui.prefs.edit().putInt(GESTURE,2).apply();
             ui.versions.open(adapter.getItem(position),true);return true;
         });
         ui.list.setOnItemClickListener((p,v,i,id)->ui.versions.open(adapter.getItem(i),false));
@@ -174,6 +196,7 @@ final class Desk {
         loopCount.setOnClickListener(v->{
             ui.e.countBeforeLoop=loopCount.isChecked();
             if(!ui.e.countBeforeLoop && ui.e.counting)ui.e.finishCount();
+            ui.playback.remember();
             if(ui.e.countBeforeLoop)ui.tutorial.done(Lesson.COUNT_IN);
         });
         fragments=ui.button(loopTools,"Mis fragmentos",()->{if(ui.valid())ui.practice.fragments.show();});

@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 
 ABI = "armeabi-v7a"
-EXPECTED = {"libmidi.so", "liboboe.so", "libc++_shared.so", "libpython.so",
+EXPECTED = {"libbmspitch.so", "libmidi.so", "liboboe.so", "libc++_shared.so", "libpython.so",
             "libqjs.so", "libffmpeg.so", "libffprobe.so", "libonnxruntime.so",
             "libonnxruntime4j_jni.so"}
 

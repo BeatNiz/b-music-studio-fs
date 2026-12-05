@@ -33,19 +33,31 @@ final class SongFiles {
     private boolean active(){return !closed && !ui.isFinishing();}
 
     void pick(){
+        ui.skin.dialog().keepItemsOpen().setTitle("Importar / exportar").setItems(new String[]{
+            "Añadir a mi biblioteca", "Exportar una pista", "Pasar mi biblioteca a otro equipo"
+        },(dialog,i)->{
+            if(i==0)addMenu();
+            else if(i==1)exportMenu();
+            else LibraryTransfer.menu(ui);
+        }).show();
+    }
+
+    private void addMenu(){
         String lyrics=ui.e.prepared?"Letra o gráficos para «"+ui.e.track.title+"»":"Letra o gráficos para una pista";
-        ui.skin.dialog().lesson(Lesson.IMPORT).setTitle("Importar / exportar").setItems(
-            new String[]{"Pistas de audio · una o varias","Enlace de YouTube",lyrics,"Canción de karaoke · KAR, MID o ZIP (MP3+G)","Exportar pista…","Transferir biblioteca entre dispositivos…"},(dialog,i)->{
-                if(i==5){LibraryTransfer.menu(ui);return;}
-                if(i==4){exportMenu();return;}
-                if(i==1){NativeAudio.youtube(ui,this);return;}
-                if(i==2){ui.karaoke.transfer(false);return;}
-                boolean karaoke=i==3;
+        ui.skin.dialog().lesson(Lesson.IMPORT).setTitle("Añadir a mi biblioteca").setItems(new String[]{
+            "Audio del dispositivo · uno o varios archivos", "Audio de YouTube", "Video de karaoke del dispositivo",
+            lyrics, "Canción de karaoke · KAR, MIDI o ZIP (MP3+G)"
+        },(dialog,i)->{
+            if(i==1){NativeAudio.youtube(ui,this);return;}
+            if(i==3){ui.karaoke.transfer(false);return;}
+            boolean karaoke=i==4;
+            try{
+                if(i==2){VideoImport.pick(ui);return;}
                 Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(karaoke?"*/*":"audio/*")
                     .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,!karaoke);
-                try{ui.startActivityForResult(intent,karaoke?PICK_KARAOKE:PICK_AUDIO);}
-                catch(ActivityNotFoundException ex){ui.toast("No se pudo abrir el selector de archivos.");}
-            }).show();
+                ui.startActivityForResult(intent,karaoke?PICK_KARAOKE:PICK_AUDIO);
+            }catch(ActivityNotFoundException ex){ui.toast("No se pudo abrir el selector de archivos.");}
+        }).setNegativeButton("Atrás",null).show();
     }
 
     void selection(Intent data){
@@ -346,6 +358,7 @@ final class SongFiles {
                     if(!failed.isEmpty())result+="\n\nNo se pudieron importar:\n"+android.text.TextUtils.join("\n",failed);
                     StudioDialog.Builder done=ui.skin.dialog().setTitle("Importación terminada").setMessage(result);
                     if(!saved.isEmpty()){
+                        ui.desk.importedAudio();
                         List<String> references=new ArrayList<>();
                         for(String path:saved)references.add(Uri.fromFile(new File(path)).toString());
                         done.setNeutralButton("Añadir a una lista",(d,n)->ui.queue.organize(references));
@@ -392,6 +405,7 @@ final class SongFiles {
         if(!active() || id!=generation || job==null)return;
         boolean karaoke=remote instanceof KaraokeSong;
         job=null;remote=null;progress.dismiss();
+        if(Track.importDirectory().equals(file.getParentFile()))ui.desk.importedAudio();
         imported(file,indexed,karaoke);
     }
     private static String extensionOrSuffix(File f){

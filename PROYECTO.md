@@ -1,6 +1,6 @@
 # B-Music Studio para Fire TV Stick
 
-El port parte de BMS 0.67, commit `b8d960acb2541008a5b87da3d7201e13145c3305`. La entrega es `entrega/B-Music Studio TV.apk`, versión **0.69-TV.4**. Usa el paquete `com.beatdocs.bmusic.firetv` y una firma propia. La biblioteca se puede traer desde la edición Android de BMS 0.67.
+El port parte de BMS 0.67, commit `b8d960acb2541008a5b87da3d7201e13145c3305`. La entrega es `entrega/B-Music Studio TV.apk`, versión **0.73-TV.1**. Usa el paquete `com.beatdocs.bmusic.firetv` y una firma propia. La biblioteca se puede traer desde la edición Android de BMS 0.67.
 
 El objetivo es el **Fire TV Stick 4K Max de 2.ª generación (AFTKRT)**, con Fire OS 8 sobre Android 11. El APK requiere API 30 o superior, apunta a API 36 y lleva bibliotecas `armeabi-v7a`. Los sistemas anteriores a API 30 y los equipos con Vega OS quedan fuera de esta entrega. [Ficha del modelo de Amazon](https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices)
 
@@ -10,6 +10,12 @@ El objetivo es el **Fire TV Stick 4K Max de 2.ª generación (AFTKRT)**, con Fir
 - **Reproductor** amplía la pista y muestra las herramientas de práctica y tramo A–B en columnas cuando caben. El foco pasa al botón de reproducción. Las teclas multimedia permiten pausar y saltar diez segundos. Con la barra de posición enfocada, izquierda y derecha desplazan el audio.
 - **Karaoke** abre el ensayo. Reproducir abre el escenario y las teclas de pista anterior o siguiente permiten ir a una frase con tiempo. Atrás vuelve al ensayo y una segunda pulsación vuelve al reproductor.
 - **Estudio MIDI** muestra la biblioteca a la izquierda y la pista a la derecha cuando caben ambas. Las primeras tres notas se pueden editar directamente. **Ver todas las notas** abre la lista completa y **Añadir nota** permite definir la altura, el inicio, la duración y la intensidad. Al abrir el formulario, el campo de altura queda resaltado y el botón central abre la lista de notas. Al moverte entre los cuatro campos, el fondo dorado y el contorno siguen al campo activo. Al aplicar una edición desde la lista completa, la nota sigue seleccionada en su posición actualizada. Abajo selecciona la siguiente nota.
+
+### Continuar un ensayo y gestionar la biblioteca
+
+Al volver a abrir BMS, «Continuar» muestra la pista, el tramo o la posición y la velocidad del último ensayo. El botón central carga la pista en pausa y deja el foco en Reproducir. Si había un tramo A–B, el ensayo comienza en A.
+
+En Biblioteca → ⋮ → Importar / exportar archivos, elige «Añadir a mi biblioteca», «Exportar una pista» o «Pasar mi biblioteca a otro equipo». Atrás regresa a la opción elegida. Para retirar una pista importada, mantén pulsado el botón central sobre ella y elige «Mover a la papelera». Puedes elegir «Deshacer» en ese momento o restaurarla después desde ⋮ → Papelera. «Vaciar papelera» muestra cuántos archivos se eliminarán y pide confirmación.
 
 ## Compilar y verificar en PC
 
