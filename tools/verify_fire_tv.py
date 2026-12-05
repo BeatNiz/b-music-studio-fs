@@ -11,6 +11,9 @@ EXPECTED = {"libmidi.so", "liboboe.so", "libc++_shared.so", "libpython.so",
             "libonnxruntime4j_jni.so"}
 
 
+EXPECTED.update(['libFLAC.so', 'libfluidsynth.so', 'libogg.so', 'libopus.so', 'libsndfile.so', 'libvorbis.so', 'libvorbisenc.so', 'libjnidispatch.so'])
+
+
 def elf32(header, name):
     if header[:6] != b"\x7fELF\x01\x01" or struct.unpack_from("<H", header, 18)[0] != 40:
         raise ValueError(f"{name}: se esperaba ELF32 ARM little-endian")
