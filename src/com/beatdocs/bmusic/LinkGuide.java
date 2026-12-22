@@ -33,7 +33,7 @@ final class LinkGuide {
 
     void start(){
         LinearLayout panel=page(NETWORK,"1 de 4 · Conectar a la red",
-            room.receiving()?"Conecta el Fire Stick y tu teléfono Android o tableta a la misma red. En el equipo desde el que vas a transmitir, abre BMS y entra en Ajustes → Tutorial de vinculación.":
+            room.receiving()?"Conecta este televisor y tu teléfono Android o tableta a la misma red. En el equipo desde el que vas a transmitir, abre BMS y entra en Ajustes → Tutorial de vinculación.":
             "Abre este tutorial en los dos equipos desde Ajustes. Conéctalos a la misma red Wi-Fi o por cable al mismo router.");
         TextView status=room.text(panel,"",15);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);

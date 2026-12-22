@@ -24,16 +24,24 @@ public final class SongpartsBrowser extends Activity {
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        LinearLayout layout=new LinearLayout(this);layout.setOrientation(1);setContentView(layout);MidiStudio.fitBars(layout);
+        LinearLayout layout=new LinearLayout(this);layout.setOrientation(1);setContentView(layout);Skin.fitTv(layout);
         LinearLayout actions=new LinearLayout(this);layout.addView(actions);
         button(actions,"Volver",()->finish());button(actions,"Navegador",()->{
-            try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(official(web.getUrl())?web.getUrl():HOME)));}
+            String page=web==null?null:web.getUrl();
+            try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(official(page)?page:HOME)));}
             catch(ActivityNotFoundException e){status.setText("No hay navegador disponible.");}
         });
         button(actions,"Importar descarga",()->{setResult(RESULT_OK,new Intent().putExtra("pick",true));finish();});
         status=new TextView(this);status.setPadding(12,8,12,8);layout.addView(status);
         status.setText("Elige una versión y usa su botón de descarga MIDI.");
-        web=new WebView(this);layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+        try{
+            web=new WebView(this);
+        }catch(RuntimeException unavailable){
+            fallback();
+            actions.getChildAt(1).requestFocus();
+            return;
+        }
+        layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowContentAccess(false);web.getSettings().setAllowFileAccess(false);
         web.setWebViewClient(new WebViewClient(){
@@ -64,7 +72,7 @@ public final class SongpartsBrowser extends Activity {
     private void button(LinearLayout bar,String label,Runnable action){
         Button b=new Button(this);b.setText(label);b.setAllCaps(false);bar.addView(b,new LinearLayout.LayoutParams(0,-2,1));b.setOnClickListener(v->action.run());
     }
-    private void fallback(){status.setText("Puedes descargar desde Navegador y volver para tocar Importar descarga.");}
+    private void fallback(){status.setText("Abre «Navegador» para descargar el MIDI y vuelve a «Importar descarga». También puedes recibirlo desde otro equipo con BMS.");}
     private void poll(String key,String name,int attempt){
         handler.postDelayed(()->{
             if(!key.equals(token)||isFinishing()||isDestroyed())return;
@@ -85,6 +93,6 @@ public final class SongpartsBrowser extends Activity {
             });
         },330);
     }
-    @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
-    @Override protected void onDestroy(){token=null;handler.removeCallbacksAndMessages(null);web.destroy();super.onDestroy();}
+    @Override public void onBackPressed(){if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
+    @Override protected void onDestroy(){token=null;handler.removeCallbacksAndMessages(null);if(web!=null)web.destroy();super.onDestroy();}
 }

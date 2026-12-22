@@ -19,6 +19,7 @@ final class StudioSlider extends SeekBar {
     }
     StudioSlider(Studio ui,boolean dark){
         super(ui.skin.context);skin=ui.skin;this.dark=dark;unit=ui.getResources().getDisplayMetrics().density;
+        setBackground(skin.states(0,0,skin.pressed,10));
         setPadding(ui.dp(14),0,ui.dp(14),0);setMinimumHeight(ui.dp(48));
     }
     protected synchronized void onDraw(Canvas c){

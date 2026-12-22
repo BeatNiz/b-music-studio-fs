@@ -1,7 +1,6 @@
 package com.beatdocs.bmusic;
 
 import ai.onnxruntime.*;
-import android.content.Context;
 import java.io.*;
 import java.nio.FloatBuffer;
 import java.util.*;
@@ -36,14 +35,6 @@ final class NeuralBeats implements PlatformAudio.Sink {
             for(int i=0;i<positions.length;i++)positions[i]=run.peaks.get(i);
             return new PulseMap(positions);
         }finally{if(run.model!=null)run.model.close();}
-    }
-    private OrtSession open(Context ctx,String name,OrtSession.SessionOptions opts)throws Exception{
-        try(InputStream in=ctx.getAssets().open("beat_this/"+name+".onnx");
-            ByteArrayOutputStream buf=new ByteArrayOutputStream()){
-            byte[] bytes=new byte[65536];int n;
-            while((n=in.read(bytes))!=-1)buf.write(bytes,0,n);
-            return env.createSession(buf.toByteArray(),opts);
-        }
     }
     public boolean active(){return !job.cancelled;}
     public void block(byte[] pcm,int frames,int rate,int channels)throws Exception{
@@ -84,7 +75,8 @@ final class NeuralBeats implements PlatformAudio.Sink {
                 if(!android.os.Process.is64Bit())options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.NO_OPT);
                 options.setIntraOpNumThreads(2);options.setInterOpNumThreads(1);
                 options.setCPUArenaAllocator(false);options.setMemoryPatternOptimization(false);
-                model=open(job.context,"beat_this_small0",options);
+                model=env.createSession(AudioModel.read(job.context.getApplicationInfo().sourceDir,
+                    "beat_this/beat_this_small0.onnx"),options);
             }
         }
         float[] mel=features.compute(window,used);

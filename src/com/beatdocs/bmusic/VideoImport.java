@@ -11,7 +11,12 @@ final class VideoImport {
     static final int REQUEST=694;
     static boolean supported(String name){return name.toLowerCase(Locale.ROOT).matches(".+\\.(mp4|m4v|3gp|webm|mkv|mov)");}
     static void pick(Studio ui){
-        ui.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/*"),REQUEST);
+        Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/*");
+        try{
+            ui.startActivityForResult(picker,REQUEST);
+        }catch(android.content.ActivityNotFoundException | SecurityException unavailable){
+            ui.toast("Este equipo no ofrece un selector de video. Usa Biblioteca → Recibir de otro equipo.");
+        }
     }
     static File copy(Studio ui,Uri uri)throws Exception{
         String name=uri.getLastPathSegment();

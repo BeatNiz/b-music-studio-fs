@@ -33,12 +33,6 @@ public final class MidiStudio extends Activity {
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private AtomicFile draft;
     private int dp(int n){return Math.round(getResources().getDisplayMetrics().density*n);}
-    static void fitBars(View root){
-        if(android.os.Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,insets)->{
-            android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
-            v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;
-        });
-    }
     @Override public void onCreate(Bundle state){
         boolean dark=getSharedPreferences("practice",0).getBoolean(StudioSettings.DARK,false);
         setTheme(dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
@@ -116,8 +110,8 @@ public final class MidiStudio extends Activity {
         return config.screenWidthDp>=800*config.fontScale;
     }
     private void build(){
-        LinearLayout frame=box(1);setContentView(frame);fitBars(frame);
-        root=box(1);root.setBackgroundColor(bg);root.setPadding(dp(24),dp(12),dp(24),dp(12));
+        LinearLayout frame=box(1);setContentView(frame);Skin.fitTv(frame);
+        root=box(1);root.setBackgroundColor(bg);
         frame.setBackgroundColor(bg);frame.addView(root,new LinearLayout.LayoutParams(-1,-1));
         LinearLayout bar=row(root);bar.setGravity(Gravity.CENTER_VERTICAL);
         Button back=button(bar,"‹ BMS",this::onBackPressed);

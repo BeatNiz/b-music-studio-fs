@@ -31,6 +31,7 @@ public final class AccountRoom extends Activity implements AccountSession.Events
     @Override public void onCreate(Bundle saved){
         dark=getSharedPreferences("practice",0).getBoolean(StudioSettings.DARK,false);
         setTheme(dark?R.style.StudioNight:R.style.StudioTheme);super.onCreate(saved);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         skin=new Skin(this,dark,()->getSharedPreferences("practice",0).getBoolean("interaction.nativeSounds",true));
         try{account=LocalAccount.load(this);}catch(Exception e){Toast.makeText(this,"Vuelve a vincular tu cuenta local.",Toast.LENGTH_LONG).show();}
         if(saved!=null)guide.restore(saved.getInt("linkGuideStep"));
@@ -53,9 +54,9 @@ public final class AccountRoom extends Activity implements AccountSession.Events
         parent.addView(b,space);return b;
     }
     void page(String heading,boolean scroll){
-        root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(18),dp(10),dp(18),dp(10));root.setBackgroundColor(dark?0xff201e1b:0xfffaf5ed);
+        root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(dark?0xff201e1b:0xfffaf5ed);
         setContentView(root);
-        if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,w)->{android.graphics.Insets i=w.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(dp(18)+i.left,dp(10)+i.top,dp(18)+i.right,dp(10)+i.bottom);return w;});
+        Skin.fitTv(root);
         text(root,heading,23).setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         body=new LinearLayout(this);body.setOrientation(1);
         if(scroll){ScrollView box=new ScrollView(this);box.setFocusable(false);box.addView(body);root.addView(box,new LinearLayout.LayoutParams(-1,0,1));}else root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
@@ -160,6 +161,11 @@ public final class AccountRoom extends Activity implements AccountSession.Events
         if(session==null)return;if(session.sender)session.send(AccountSession.packet(op,value));else if(player!=null)player.command(op,value);
     }
     private void skip(int delta){ArrayList<Integer> ids=visible();if(!ids.isEmpty()){int index=ids.indexOf(current);select(ids.get(index<0?0:Math.floorMod(index+delta,ids.size())));}}
+    private void seekProjected(long target){
+        if(tracks!=null&&current>=0&&duration>0){
+            command("seek",(int)Math.max(0,Math.min(duration,target)));
+        }
+    }
     public void projection(AccountSession s,JSONArray songs,JSONObject playlists){
         if(s!=session)return;tracks=songs;lists=playlists;current=-1;position=0;duration=0;playing=false;lastError="";group="";bigVideo=false;
         if(Playback.shared!=null&&Playback.shared.engine.playing)Playback.shared.engine.pause();
@@ -168,6 +174,9 @@ public final class AccountRoom extends Activity implements AccountSession.Events
         media.setCallback(new MediaSession.Callback(){
             @Override public void onPlay(){playProjected();}
             @Override public void onPause(){command("pause",0);}
+            @Override public void onFastForward(){seekProjected(position+10000L);}
+            @Override public void onRewind(){seekProjected(position-10000L);}
+            @Override public void onSeekTo(long target){seekProjected(target);}
             @Override public void onSkipToPrevious(){skip(-1);}
             @Override public void onSkipToNext(){skip(1);}
         });
@@ -178,7 +187,8 @@ public final class AccountRoom extends Activity implements AccountSession.Events
     private void publishPlayback(){
         if(media==null)return;
         media.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PAUSE|
-            PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_SKIP_TO_PREVIOUS|PlaybackState.ACTION_SKIP_TO_NEXT)
+            PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_SKIP_TO_PREVIOUS|PlaybackState.ACTION_SKIP_TO_NEXT|
+            PlaybackState.ACTION_FAST_FORWARD|PlaybackState.ACTION_REWIND|PlaybackState.ACTION_SEEK_TO)
             .setState(playing?PlaybackState.STATE_PLAYING:PlaybackState.STATE_PAUSED,position,playing?1f:0f).build());
     }
     private void playProjected(){
@@ -193,6 +203,8 @@ public final class AccountRoom extends Activity implements AccountSession.Events
                 case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: action=this::toggleProjected;break;
                 case KeyEvent.KEYCODE_MEDIA_PLAY: action=this::playProjected;break;
                 case KeyEvent.KEYCODE_MEDIA_PAUSE: action=()->command("pause",0);break;
+                case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: action=()->seekProjected(position+10000L);break;
+                case KeyEvent.KEYCODE_MEDIA_REWIND: action=()->seekProjected(position-10000L);break;
                 case KeyEvent.KEYCODE_MEDIA_NEXT: action=()->skip(1);break;
                 case KeyEvent.KEYCODE_MEDIA_PREVIOUS: action=()->skip(-1);break;
                 default:return super.dispatchKeyEvent(event);
@@ -213,25 +225,32 @@ public final class AccountRoom extends Activity implements AccountSession.Events
                 public void surfaceDestroyed(SurfaceHolder h){if(player!=null)player.surface(null);}
             });
         }
-        clock=text(body,"",14);scrub=new SeekBar(this);scrub.setContentDescription("Posición de reproducción");body.addView(scrub);
+        clock=text(body,"",14);scrub=new SeekBar(skin.context);scrub.setBackground(skin.states(0,0,skin.pressed,10));scrub.setContentDescription("Posición de reproducción");body.addView(scrub);
         scrub.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onStartTrackingTouch(SeekBar v){dragging=true;}
             public void onProgressChanged(SeekBar v,int value,boolean user){if(user&&!dragging)command("seek",value);}
             public void onStopTrackingTouch(SeekBar v){dragging=false;command("seek",v.getProgress());}
         });
-        LinearLayout row=new LinearLayout(this);body.addView(row);
+        LinearLayout row=new LinearLayout(this);body.addView(row,new LinearLayout.LayoutParams(-1,-2));
         button(row,"Anterior",()->skip(-1));toggle=button(row,"Reproducir",this::toggleProjected);button(row,"Siguiente",()->skip(1));
-        if(!session.sender)expand=button(row,"Ampliar video",()->{setExpanded(true);});
+        if(!session.sender)expand=button(row,"Ampliar video",()->setExpanded(true));
+        for(int i=0;i<row.getChildCount();i++){
+            LinearLayout.LayoutParams params=(LinearLayout.LayoutParams)row.getChildAt(i).getLayoutParams();
+            params.width=0;
+            params.weight=1;
+        }
         filter=button(body,group.isEmpty()?"Todas las pistas":group,()->{
             ArrayList<String> names=new ArrayList<>();lists.keys().forEachRemaining(names::add);Collections.sort(names,String.CASE_INSENSITIVE_ORDER);names.add(0,"Todas las pistas");
-            new AlertDialog.Builder(this).setTitle("Listas de la biblioteca").setItems(names.toArray(new String[0]),(d,i)->{group=i==0?"":names.get(i);refreshList();}).show();
+            skin.dialog().setTitle("Listas de la biblioteca").setItems(names.toArray(new String[0]),(d,i)->{group=i==0?"":names.get(i);refreshList();}).show();
         });filter.setVisibility(lists.length()==0?View.GONE:View.VISIBLE);
-        library=new ListView(this);
+        library=new ListView(skin.context);
+        library.setSelector(skin.states(0,0,skin.pressed,8));
+        library.setDrawSelectorOnTop(true);
         body.addView(library,new LinearLayout.LayoutParams(-1,0,1));
         button(body,"Finalizar proyección",this::leave);
         collapse=button(body,"Volver a controles",()->setExpanded(false));
         collapse.setVisibility(View.GONE);
-        refreshList();paint();
+        refreshList();paint();toggle.requestFocus();
     }
     private void refreshList(){
         ArrayList<Integer> ids=visible();
@@ -250,14 +269,18 @@ public final class AccountRoom extends Activity implements AccountSession.Events
         }
         if(!expanded&&lists.length()==0)filter.setVisibility(View.GONE);
         collapse.setVisibility(expanded?View.VISIBLE:View.GONE);
-        if(expanded)collapse.requestFocus();else if(expand!=null)expand.requestFocus();
+        if(expanded)collapse.requestFocus();
+        else if(expand!=null&&expand.isShown())expand.requestFocus();
+        else toggle.requestFocus();
     }
     private void paint(){
         title.setText(song(current));
         if(bigVideo){JSONObject item=tracks.optJSONObject(current);if(item!=null&&"video".equals(item.optString("type")))return;setExpanded(false);}
         clock.setText(lastError.isEmpty()?Studio.time(position)+"  /  "+Studio.time(duration):lastError);toggle.setText(playing?"Pausar":"Reproducir");
         if(!dragging){scrub.setMax(Math.max(1,duration));scrub.setProgress(position);}
-        if(video!=null){JSONObject t=tracks.optJSONObject(current);int visibility=t!=null&&"video".equals(t.optString("type"))?View.VISIBLE:View.GONE;video.setVisibility(visibility);if(expand!=null)expand.setVisibility(visibility);}
+        if(video!=null){JSONObject t=tracks.optJSONObject(current);int visibility=t!=null&&"video".equals(t.optString("type"))?View.VISIBLE:View.GONE;video.setVisibility(visibility);
+            if(visibility==View.GONE&&expand.hasFocus())toggle.requestFocus();
+            expand.setVisibility(visibility);}
     }
     private void state(JSONObject msg){
         if(tracks==null)return;int id=msg.optInt("value",-1);if(id!=current||msg.optBoolean("ready"))lastError="";

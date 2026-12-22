@@ -52,7 +52,13 @@ public final class Studio extends Activity {
     static String time(int ms){int sec=ms/1000%60;return ms/60000+":"+(sec<10?"0":"")+sec;}
     private Runnable afterPermission;
     boolean permitted(String permission,Runnable retry){
-        if(Build.VERSION.SDK_INT<23 || checkSelfPermission(permission)==0)return true;
+        if(android.Manifest.permission.RECORD_AUDIO.equals(permission)
+                && !getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_MICROPHONE)
+                && e.audio.getDevices(android.media.AudioManager.GET_DEVICES_INPUTS).length==0){
+            toast("Conecta un micrófono compatible para usar esta función.");
+            return false;
+        }
+        if(checkSelfPermission(permission)==0)return true;
         afterPermission=retry;requestPermissions(new String[]{permission},81);return false;
     }
     @Override public void onRequestPermissionsResult(int code,String[] perms,int[] results){

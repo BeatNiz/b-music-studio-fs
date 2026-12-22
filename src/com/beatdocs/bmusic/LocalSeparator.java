@@ -78,15 +78,11 @@ final class LocalSeparator {
 
     void estimate(Context ctx,String source,File pcm,File stem,java.util.function.IntConsumer progress) throws Exception{
         OrtEnvironment env=OrtEnvironment.getEnvironment();
-        byte[] model;
-        try(InputStream in=ctx.getAssets().open("umxhq/"+source+".onnx");ByteArrayOutputStream out=new ByteArrayOutputStream()){
-            byte[] block=new byte[65536];int n;while((n=in.read(block))!=-1)out.write(block,0,n);model=out.toByteArray();
-        }
         try(OrtSession.SessionOptions options=new OrtSession.SessionOptions()){
             // The graph optimizer uses unaligned native reads on 32-bit ARM.
             if(!android.os.Process.is64Bit())options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.NO_OPT);
             options.setIntraOpNumThreads(2);options.setInterOpNumThreads(1);
-            try(OrtSession session=env.createSession(model,options);
+            try(OrtSession session=env.createSession(AudioModel.read(ctx.getApplicationInfo().sourceDir,"umxhq/"+source+".onnx"),options);
                 OnnxTensor x=OnnxTensor.createTensor(env,magnitudes,SHAPE);
                 OnnxTensor y=OnnxTensor.createTensor(env,masks,SHAPE);
                 RandomAccessFile raw=new RandomAccessFile(pcm,"r");
@@ -100,7 +96,7 @@ final class LocalSeparator {
                     AndroidAudioEngine.check();
                     int percent=(int)(pos*100/total);
                     if(percent!=lastPercent){progress.accept(percent);lastPercent=percent;}
-                    if(stem.getUsableSpace()<32L*1024*1024)throw new IOException("Falta espacio en la tablet.");
+                    if(stem.getUsableSpace()<32L*1024*1024)throw new IOException("Falta espacio en este equipo.");
                     if(!analyse(raw,pos-CONTEXT*HOP-N/2,total)){
                         int count=(int)Math.min(CORE,total-pos)*4;
                         Arrays.fill(bytes,0,count,(byte)0);out.write(bytes,0,count);continue;

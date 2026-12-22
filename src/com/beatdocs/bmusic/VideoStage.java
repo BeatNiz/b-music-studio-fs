@@ -15,6 +15,7 @@ public final class VideoStage extends Activity {
     private int a,b,rate=100;
     private android.media.MediaPlayer player;
     private Button repeat,speed;
+    private Skin skin;
     private TextView range;
     private final android.os.Handler timer=new android.os.Handler();
     private void rewind(){
@@ -35,7 +36,10 @@ public final class VideoStage extends Activity {
         if(foreground && loop && player!=null)timer.post(watch);
     }
     private Button button(LinearLayout row,String text,Runnable action){
-        Button btn=new Button(this);btn.setAllCaps(false);btn.setText(text);row.addView(btn);
+        Button btn=new Button(skin.context);
+        skin.button(btn,skin.soft,skin.line,skin.text,10);
+        btn.setBackground(skin.fieldBackground());
+        btn.setText(text);row.addView(btn);
         btn.setOnClickListener(v->{if(player!=null)action.run();});return btn;
     }
     private void labels(){
@@ -53,16 +57,24 @@ public final class VideoStage extends Activity {
     private void rehearsal(FrameLayout root){
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setBackgroundColor(0xcd202326);
         root.addView(panel,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START));
-        Button title=new Button(this);title.setText("Ensayar sección");title.setAllCaps(false);panel.addView(title);
+        Button title=new Button(skin.context);
+        skin.button(title,skin.soft,skin.line,skin.text,10);
+        title.setBackground(skin.fieldBackground());
+        title.setText("Ensayar sección");panel.addView(title);title.requestFocus();
         HorizontalScrollView scroll=new HorizontalScrollView(this);panel.addView(scroll);LinearLayout row=new LinearLayout(this);scroll.addView(row);
         range=new TextView(this);range.setTextColor(-1);panel.addView(range);
         button(row,"Inicio A",()->{int t=video.getCurrentPosition();if(t+250<=b)a=t;else Toast.makeText(this,"Marca el inicio antes del fin.",Toast.LENGTH_SHORT).show();labels();});
         button(row,"Fin B",()->{int t=video.getCurrentPosition();if(t>=a+250)b=t;else Toast.makeText(this,"Deja al menos un cuarto de segundo.",Toast.LENGTH_SHORT).show();labels();});
         repeat=button(row,"",()->{loop=!loop;if(loop){rewind();video.start();}watchLoop();labels();});
-        speed=button(row,"",()->new android.app.AlertDialog.Builder(this).setTitle("Velocidad de ensayo")
+        speed=button(row,"",()->skin.dialog().setTitle("Velocidad de ensayo")
             .setItems(new String[]{"50 %","75 %","90 %","100 %"},(d,i)->tempo(new int[]{50,75,90,100}[i])).show());
         labels();scroll.setVisibility(View.GONE);range.setVisibility(View.GONE);
-        title.setOnClickListener(v->{int vis=scroll.isShown()?View.GONE:View.VISIBLE;scroll.setVisibility(vis);range.setVisibility(vis);});
+        title.setOnClickListener(v->{
+            boolean open=!scroll.isShown();
+            scroll.setVisibility(open?View.VISIBLE:View.GONE);
+            range.setVisibility(open?View.VISIBLE:View.GONE);
+            if(open)row.getChildAt(0).requestFocus();
+        });
     }
 
     static void library(Studio ui){
@@ -71,7 +83,7 @@ public final class VideoStage extends Activity {
         Arrays.sort(files,(a,b)->a.getName().compareToIgnoreCase(b.getName()));
         final File[] saved=files;
         String[] items=new String[files.length+2];items[0]="Descargar de YouTube…";
-        items[1]="Importar video de la tablet…";
+        items[1]="Importar video del dispositivo…";
         for(int i=0;i<files.length;i++)items[i+2]=files[i].getName().replaceFirst("\\.mp4$","");
         ui.skin.dialog().setTitle("Videos de karaoke").setItems(items,(d,i)->{
             if(i==0)link(ui);else if(i==1)VideoImport.pick(ui);else play(ui,saved[i-2]);
@@ -100,7 +112,7 @@ public final class VideoStage extends Activity {
                 ui.runOnUiThread(()->{
                     if(!wait.isShowing()||ui.isDestroyed())return;
                     wait.dismiss();
-                    if(found.isEmpty()){ui.toast("Este video no ofrece una resolución compatible con la tablet.");return;}
+                    if(found.isEmpty()){ui.toast("Este video no ofrece una resolución compatible con este equipo.");return;}
                     String[] labels=found.keySet().toArray(new String[0]);
                     ui.skin.dialog().setTitle("Elige la resolución del video").setItems(labels,(d,i)->
                         AudioWork.begin(ui,new KaraokeVideo(ui,url,found.get(labels[i])),null)).show();
@@ -119,6 +131,8 @@ public final class VideoStage extends Activity {
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
+        skin=new Skin(this,true,()->getSharedPreferences("practice",0).getBoolean("interaction.nativeSounds",true));
         String name=getIntent().getStringExtra("file");
         if(name==null||!new File(name).getName().equals(name)){finish();return;}
         File file=new File(KaraokeVideo.folder(this),name);
@@ -126,7 +140,10 @@ public final class VideoStage extends Activity {
         if(state!=null){position=state.getInt("position");resume=state.getBoolean("playing");a=state.getInt("a");b=state.getInt("b");rate=state.getInt("rate",100);loop=state.getBoolean("loop");}
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(0xff000000);
         video=new VideoView(this);root.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
-        video.setContentDescription(name);setContentView(root);rehearsal(root);
+        video.setContentDescription(name);setContentView(root);
+        FrameLayout overlay=new FrameLayout(this);
+        root.addView(overlay,new FrameLayout.LayoutParams(-1,-1));
+        Skin.fitTv(overlay);rehearsal(overlay);
         WindowInsetsController bars=getWindow().getInsetsController();
         if(bars!=null){bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);bars.hide(WindowInsets.Type.systemBars());}
         MediaController controls=new MediaController(this);video.setMediaController(controls);
@@ -139,6 +156,31 @@ public final class VideoStage extends Activity {
         video.setOnErrorListener((mp,what,extra)->{Toast.makeText(this,"No se pudo reproducir el video.",Toast.LENGTH_LONG).show();finish();return true;});
         video.setOnCompletionListener(mp->{if(loop){rewind();video.start();return;}position=0;resume=false;controls.show(0);});
         video.setVideoPath(file.getPath());
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent event){
+        if(player==null)return super.dispatchKeyEvent(event);
+        boolean first=event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0;
+        int key=event.getKeyCode();
+        switch(key){
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                if(first){
+                    boolean play=key==KeyEvent.KEYCODE_MEDIA_PLAY||
+                        (key==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE&&!video.isPlaying());
+                    if(play)video.start();else video.pause();
+                }
+                return true;
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+                if(first){
+                    long target=video.getCurrentPosition()+(key==KeyEvent.KEYCODE_MEDIA_REWIND?-10000L:10000L);
+                    int end=loop?b-1:video.getDuration();
+                    if(end>0)video.seekTo((int)Math.max(loop?a:0,Math.min(end,target)));
+                }
+                return true;
+            default:return super.dispatchKeyEvent(event);
+        }
     }
     @Override protected void onPause(){foreground=false;timer.removeCallbacks(watch);if(player!=null){position=video.getCurrentPosition();resume=video.isPlaying();video.pause();}super.onPause();}
     @Override protected void onResume(){super.onResume();foreground=true;if(player!=null && resume)video.start();watchLoop();}

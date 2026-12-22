@@ -37,6 +37,21 @@ final class Skin {
         context=new ContextThemeWrapper(owner,dark?R.style.StudioNight:R.style.StudioTheme);
     }
     int dp(int value){return Math.round(value*owner.getResources().getDisplayMetrics().density);}
+    // Keep controls inside the same TV margins, including on edge-to-edge windows.
+    static void fitTv(View root){
+        float density=root.getResources().getDisplayMetrics().density;
+        int x=Math.round(24*density),y=Math.round(12*density);
+        root.setPadding(x,y,x,y);
+        if(android.os.Build.VERSION.SDK_INT>=35){
+            root.setOnApplyWindowInsetsListener((view,insets)->{
+                android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()
+                    |WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+                view.setPadding(x+bars.left,y+bars.top,x+bars.right,y+bars.bottom);
+                return insets;
+            });
+            root.requestApplyInsets();
+        }
+    }
     GradientDrawable playerPanel(){
         GradientDrawable panel=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
             new int[]{player,dark?0xff26292c:surface,dark?0xff292a2c:0xfff4efe7});

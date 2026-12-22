@@ -89,8 +89,8 @@ final class StudioDialog extends Dialog {
                 View desk=skin.owner.getWindow().getDecorView();
                 int width=desk.getWidth()>0?desk.getWidth():skin.owner.getResources().getDisplayMetrics().widthPixels;
                 int height=desk.getHeight()>0?desk.getHeight():skin.owner.getResources().getDisplayMetrics().heightPixels;
-                int w=Math.min(MeasureSpec.getSize(widthSpec),Math.min(spec.lesson==Lesson.KARAOKE?width:skin.dp(spec.panelIcon!=0?940:552),width-skin.dp(24)));
-                int h=Math.min(MeasureSpec.getSize(heightSpec),height-skin.dp(20));
+                int w=Math.min(MeasureSpec.getSize(widthSpec),Math.min(spec.lesson==Lesson.KARAOKE?width:skin.dp(spec.panelIcon!=0?940:552),width-skin.dp(48)));
+                int h=Math.min(MeasureSpec.getSize(heightSpec),height-skin.dp(24));
                 super.onMeasure(MeasureSpec.makeMeasureSpec(Math.max(1,w),MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(Math.max(1,h),MeasureSpec.AT_MOST));
             }
@@ -226,7 +226,7 @@ final class StudioDialog extends Dialog {
     };
     private void sizePanel(int available){
         if(available<=0)return;
-        int width=Math.min(skin.dp(spec.panelIcon!=0?940:552),Math.max(1,available-skin.dp(24)));
+        int width=Math.min(skin.dp(spec.panelIcon!=0?940:552),Math.max(1,available-skin.dp(48)));
         if(getWindow().getAttributes().width!=width)getWindow().setLayout(width,-2);
     }
     @Override protected void onStart(){
